@@ -214,7 +214,7 @@ export function OwnAgendaManager({
 
   const [date, setDate] = useState('')
   const [dateEnd, setDateEnd] = useState('')
-  const [affectedRanges, setAffectedRanges] = useState<readonly { date: string; config_id: string; count: number; start_time: string; end_time: string }[]>([])
+  const [affectedRanges, setAffectedRanges] = useState<readonly { date: string; config_id: string; count: number; start_time: string; end_time: string; appointment_ids?: readonly string[] }[]>([])
   const [startTime, setStartTime] = useState('')
   const [endTime, setEndTime] = useState('')
   const [description, setDescription] = useState('')
@@ -442,11 +442,12 @@ export function OwnAgendaManager({
       return
     }
     const unique = new Map<string, Row>()
-    for (const result of results) {
+    for (const [index,result] of results.entries()) {
       if (result.status !== 'success') continue
+      const allowedIds = ranges[index]?.appointment_ids
       for (const appointment of result.data) {
         const id = stringValue(appointment.appointment_id)
-        if (id) unique.set(id, appointment)
+        if (id && (!allowedIds || allowedIds.includes(id))) unique.set(id, appointment)
       }
     }
     setAffectedAppointments([...unique.values()])
@@ -916,6 +917,7 @@ export function OwnAgendaManager({
               count: numberValue(item.count),
               start_time: stringValue(item.start_time),
               end_time: stringValue(item.end_time),
+              appointment_ids: Array.isArray(item.appointment_ids) ? item.appointment_ids.map(stringValue) : undefined,
             })).filter((item) => item.date && item.config_id && item.start_time && item.end_time)
           setAffectedRanges(ranges)
           await refreshAffectedAppointments(ranges)
