@@ -37,7 +37,6 @@ begin
  perform private.capo_scheilla_followup_notice(a.id,'Retorno Psicologia — horário indisponível','Verificar alternativa na agenda oficial para o retorno previsto em ' || to_char(v_start at time zone 'America/Sao_Paulo','DD/MM/YYYY HH24:MI') || '. Presença registrada.'); return jsonb_build_object('status','unavailable','interval_days',v_days,'target',v_start);
  end;
  perform private.capo_scheilla_followup_notice(a.id,'Retorno Psicologia — aviso pendente','Retorno individual agendado para ' || to_char(v_start at time zone 'America/Sao_Paulo','DD/MM/YYYY HH24:MI') || '. Abrir a agenda oficial, avisar paciente e registrar contato.'); return jsonb_build_object('status','scheduled','interval_days',v_days,'appointment',v_result,'appointment_id',v_result->>'appointment_id','appointment_date',v_start);
-end;$function$
-
+end;$function$;
 REVOKE ALL ON FUNCTION public.capo_scheilla_individual_continuity(uuid,integer,timestamptz,boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.capo_scheilla_individual_continuity(uuid,integer,timestamptz,boolean) TO authenticated;
