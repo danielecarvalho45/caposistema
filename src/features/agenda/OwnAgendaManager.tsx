@@ -179,7 +179,7 @@ const managementActions = [
     value: 'excecao',
     icon: 'calendar',
     label: 'Exceção de data',
-    description: 'Registrar um bloqueio excepcional em uma data.',
+    description: 'Abrir uma data extra de atendimento, sem alterar o padrão semanal.',
   },
   {
     value: 'urgencia',
@@ -217,6 +217,13 @@ export function OwnAgendaManager({
   const [affectedRanges, setAffectedRanges] = useState<readonly { date: string; config_id: string; count: number; start_time: string; end_time: string; appointment_ids?: readonly string[] }[]>([])
   const [startTime, setStartTime] = useState('')
   const [endTime, setEndTime] = useState('')
+  const [includeCoffee,setIncludeCoffee] = useState(false)
+  const [includeLunch,setIncludeLunch] = useState(false)
+  const [coffeeStart,setCoffeeStart] = useState('')
+  const [coffeeEnd,setCoffeeEnd] = useState('')
+  const [lunchStart,setLunchStart] = useState('')
+  const [lunchEnd,setLunchEnd] = useState('')
+  const temporaryWithBreaks = entryType === 'horario_provisorio' || entryType === 'excecao'
   const [description, setDescription] = useState('')
   const [rescheduleInstructions, setRescheduleInstructions] = useState('')
   const [feedback, setFeedback] = useState<string | null>(null)
@@ -423,6 +430,7 @@ export function OwnAgendaManager({
     setAffectedRanges([])
     setStartTime('')
     setEndTime('')
+    setIncludeCoffee(false);setIncludeLunch(false);setCoffeeStart('');setCoffeeEnd('');setLunchStart('');setLunchEnd('')
     setDescription('')
     setRescheduleInstructions('')
     setPendingConfirmation(null)
@@ -871,6 +879,11 @@ export function OwnAgendaManager({
       setFeedback('Selecione uma ação, a data inicial e final e horários válidos de 24 horas.')
       return
     }
+    if (temporaryWithBreaks && (
+      (includeCoffee && (!validTime24(coffeeStart) || !validTime24(coffeeEnd) || coffeeStart<startTime || coffeeEnd>endTime || coffeeEnd<=coffeeStart)) ||
+      (includeLunch && (!validTime24(lunchStart) || !validTime24(lunchEnd) || lunchStart<startTime || lunchEnd>endTime || lunchEnd<=lunchStart)) ||
+      (includeCoffee && includeLunch && coffeeStart<lunchEnd && coffeeEnd>lunchStart)
+    )) {setFeedback('Informe intervalos válidos dentro do novo período, sem sobreposição.');return}
     // Visita Domiciliar tem fluxo independente. Não aceitar rótulo ambíguo no bloqueio comum.
     if (socialHomeVisitsEligible && /visita\\s+domiciliar/i.test(
       description.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
@@ -891,7 +904,13 @@ export function OwnAgendaManager({
     setAffectedRanges([])
     try {
       // RPC transacional: preflight de TODAS as datas; rollback completo em falha.
-      const { data, error } = await getSupabaseClient().rpc('create_agenda_period_for_interface', {
+      const client = getSupabaseClient() as unknown as {rpc:(name:string,args:Record<string,unknown>)=>Promise<{data:unknown,error:{message:string}|null}>}
+      const { data, error } = temporaryWithBreaks ? await client.rpc('capo_save_temporary_agenda_with_breaks',{
+        p_professional_id:professionalId,p_start_date:date,p_end_date:dateEnd,p_start_time:startTime,p_end_time:endTime,
+        p_entry_type:entryType,p_description:description.trim(),
+        p_coffee_start:includeCoffee?coffeeStart:null,p_coffee_end:includeCoffee?coffeeEnd:null,
+        p_lunch_start:includeLunch?lunchStart:null,p_lunch_end:includeLunch?lunchEnd:null,
+      }) : await getSupabaseClient().rpc('create_agenda_period_for_interface', {
         p_professional_id: professionalId,
         p_start_date: date,
         p_end_date: dateEnd,
@@ -1401,6 +1420,16 @@ export function OwnAgendaManager({
             Horário final da alteração
             <CapoTimeInput value={endTime} onChange={(event) => setEndTime(event.target.value)} />
           </label>
+          {temporaryWithBreaks && <section aria-label="Intervalos opcionais" style={{display:'grid',gap:'.75rem'}}>
+            <small>Intervalos opcionais — clique para incluir ou substituir o horário do dia.</small>
+            <div style={{display:'flex',gap:'.75rem',flexWrap:'wrap'}}>
+              <button type="button" aria-expanded={includeCoffee} className="agenda-slot-schedule-button" style={{background:'#eee3d8',color:'#57473a',borderRadius:12,padding:12,boxShadow:'0 3px 6px #0002'}} onClick={()=>setIncludeCoffee(v=>!v)}><CapoIcon name="coffee"/> Café {includeCoffee?'−':'+'}</button>
+              <button type="button" aria-expanded={includeLunch} className="agenda-slot-schedule-button" style={{background:'#f5ebce',color:'#57473a',borderRadius:12,padding:12,boxShadow:'0 3px 6px #0002'}} onClick={()=>setIncludeLunch(v=>!v)}><CapoIcon name="meal"/> Almoço {includeLunch?'−':'+'}</button>
+            </div>
+            {includeCoffee && <div className="agenda-form-grid"><label>Início do café<CapoTimeInput value={coffeeStart} onChange={e=>setCoffeeStart(e.target.value)}/></label><label>Fim do café<CapoTimeInput value={coffeeEnd} onChange={e=>setCoffeeEnd(e.target.value)}/></label></div>}
+            {includeLunch && <div className="agenda-form-grid"><label>Início do almoço<CapoTimeInput value={lunchStart} onChange={e=>setLunchStart(e.target.value)}/></label><label>Fim do almoço<CapoTimeInput value={lunchEnd} onChange={e=>setLunchEnd(e.target.value)}/></label></div>}
+            <small>Sem seleção, nenhum intervalo novo será exigido; os intervalos existentes permanecem.</small>
+          </section>}
           <label>
             Justificativa operacional
             <textarea
