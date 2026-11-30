@@ -2751,3 +2751,37 @@ Titular determinou que alteração de horário e abertura excepcional sejam cons
 
 ### 30/11/2026 — HOMOLOGAÇÃO E FECHAMENTO — Reconhecimento do horário oficial por data
 Gestora/Titular informou expressamente que o teste na tela do Gestor funcionou e autorizou o fechamento desta alteração como HOMOLOGADA. Escopo fechado: reconhecimento da janela temporária ou excepcional como horário oficial da data para os ajustes pontuais de agenda, conforme migração agenda_effective_windows_for_dated_operations_20261130 e testes reversíveis registrados acima. Preservar padrão semanal, permissões, isolamento, remanejamento, demais funcionalidades e estética. Aplicar Regra Suprema: não reconstruir nem modificar o comportamento homologado, salvo correção pontual de erro mediante autorização específica. Evidência operacional informada pela Titular limita-se à tela do Gestor; testes SQL no perfil fictício profissional registrados anteriormente. Não declarar testes independentes de agendamento, remarcação, retorno ou demais fluxos especializados que não foram executados. Esta homologação encerra a alteração solicitada, sem fechar pendências independentes de outros módulos.
+
+
+## 30/11/2026 — Especificação consolidada PENDENTE — Psicólogo 2 com grupo / Sheila (Scheilla): continuidade individual
+
+**Escopo e autorização:** registro documental solicitado pela Titular, sem VERDE de implementação desta revisão. Complementa e atualiza a proposta individual de 27/11 nas divergências aqui explicitadas; não modifica o fluxo homologado de Arteterapia, familiar cuidador ou outros profissionais. Abrangência futura exclusiva da Scheilla e do perfil fictício equivalente `homolog_psicologia_2_grupo`; utilizar Manuteste para homologação antes de uso real. Status PENDENTE de implementação e homologação.
+
+### Regra de decisão ao iniciar atendimento individual
+Após registrar o início/presença conforme fluxo existente, consultar acompanhamento ativo da especialidade, profissional, ciclo atual, preferência de frequência e próxima consulta válida. A classificação primeira consulta/retorno não determina sozinha a programação. Paciente que nunca foi atendido na especialidade: primeira consulta. Paciente já atendido, inclusive após encerramento e posterior retorno ao atendimento, permanece classificado como retorno; novo ciclo não herda automaticamente frequência anterior. Preservar histórico. Pacientes antigos classificados como retorno, mas sem frequência definida no ciclo atual, devem poder definir programação; manter remarcação disponível. Não presumir frequência a partir da existência de histórico.
+
+### Tela A — sem programação definida
+Abrir quatro botões 3D, cores suaves CAPO, ícones, nesta ordem (duas colunas):
+| Semanal | Quinzenal |
+| --- | --- |
+| Data específica | Encerramento |
+
+- Semanal: um clique agenda somente a próxima consulta, exatamente 7 dias depois da consulta atual, mesmo horário, e salva frequência semanal para o ciclo atual.
+- Quinzenal: um clique agenda somente a próxima consulta, exatamente 14 dias depois, mesmo horário, e salva frequência quinzenal.
+- Data específica: abrir seleção da data e horários efetivamente disponíveis na agenda oficial da própria profissional; confirmar uma única reserva. Não presumir frequência semanal/quinzenal pela escolha de uma data isolada.
+- Encerramento: abrir processo oficial de encerramento do atendimento no CAPO já existente, conforme escopo e etapas do acompanhamento; não encerrar automaticamente todo o ciclo geral nem gerar retorno.
+- Se já houver próxima consulta válida, impedir novo agendamento duplicado; permitir remarcação legítima e definição de frequência quando ausente. Não substituir consulta existente silenciosamente.
+
+### Tela B — programação existente e próximo retorno registrado
+Reconhecer frequência do ciclo atual. No início de cada retorno, se não houver próxima consulta válida, tentar gerar somente a próxima, em 7 ou 14 dias, no mesmo horário da consulta atual, conforme preferência. Se existir próxima consulta válida, reutilizar registro, sem duplicação. Exibir data/hora efetivamente registrada e frequência. Em vez de botão Agendar retorno inativo, mostrar quatro botões na ordem:
+| OK | Remarcar |
+| --- | --- |
+| Alterar frequência | Encerramento |
+
+- OK (primeiro botão, verde suave, ícone de confirmação): fechar imediatamente a aba/modal e retornar à tela anterior; não gravar novo retorno, modificar frequência, alterar consulta ou duplicar notificações.
+- Remarcar: abrir fluxo de remarcação da consulta pertinente, mantendo histórico e comunicação administrativa existente; disponível também para retornos antigos sem frequência.
+- Alterar frequência: alternar semanal/quinzenal, persistir no ciclo atual, verificar disponibilidade e próxima reserva existente; não duplicar nem mudar consulta sem seguir fluxo autorizado.
+- Encerramento: abrir processo existente, não gerar retorno adicional. Se o próximo horário automático estiver indisponível, informar claramente e permitir escolher alternativa real; não mostrar confirmação de agendamento inexistente.
+
+### Proteções e validação futura
+Reutilizar a fundação de periodicidade e RPCs existentes, sem criar agendas paralelas. Banco e interface devem impedir duplicidade por paciente/profissional/ciclo, respeitar bloqueios, horário oficial vigente da data, permissões e isolamento. Não gerar série infinita de reservas. Manter faltosos, grupo Arteterapia, familiar cuidador, outros perfis, padrão semanal e fluxos administrativos/notificações protegidos. Validar primeira consulta, retorno antigo sem frequência, retorno após encerramento, frequência semanal/quinzenal, data específica, conflito de vaga, próxima consulta preexistente, remarcação, alternância, encerramento e OK fechando a aba sem efeitos adicionais. Testar em Manuteste, verificar build/publicação e registrar evidências antes de homologar. Nenhum código, banco, agenda ou configuração alterados neste registro.
