@@ -1172,6 +1172,8 @@ export function AgendaPage({
     accessContext.primary_context.code === 'profissional'
   // Presença/Falta inicia o fluxo assistencial: somente no contexto profissional ativo.
   const canRegisterAttendance = isProfessional
+  const isPsychology2Test = isProfessional && accessContext.is_homologation_account && accessContext.homologation_context?.enabled === true && accessContext.professional_id === 'dc47611e-9612-4240-a6c0-111d22c27ad3'
+  const [testAdminSwitching, setTestAdminSwitching] = useState(false)
   const isScheillaFlow = isProfessional && ['32b4efb3-b464-4abc-b810-2c4f2ebb74f4', 'dc47611e-9612-4240-a6c0-111d22c27ad3'].includes(accessContext.professional_id ?? '')
   const canAccess = roleCodes.some((role) =>
     ['administrador', 'administrativo_operacional', 'coordenador', 'profissional'].includes(role),
@@ -1886,6 +1888,41 @@ export function AgendaPage({
     setQueueInclusionBusy(false)
   }
 
+  // Exclusivo Psicólogo 2: executar a operação no contexto administrativo real de homologação,
+  // nunca conceder poder administrativo ao contexto profissional.
+  async function openTestAdministrativeAgenda(slot?: AgendaScheduleSlot, appointment?: AgendaAppointment) {
+    if (!isPsychology2Test || testAdminSwitching) return
+    const ownId = accessContext.professional_id
+    if ((slot && slot.professional_id !== ownId) || (appointment && appointment.professional_id !== ownId)) return
+    const patientId = appointment?.patient_id ?? accessContext.homologation_context?.test_patient_id
+    if (!patientId) { setAppointmentFeedback('Selecione um paciente fictício no contexto de homologação.'); return }
+    setTestAdminSwitching(true)
+    try {
+      const target = slot ? {origin:'home_free_slot',professionalId:ownId,slotDate:slot.slot_date,slotStart:slot.slot_start}
+        : appointment ? {origin:'home_reschedule_appointment',professionalId:ownId,slotDate:appointmentDay(appointment.appointment_date),appointmentId:appointment.appointment_id,patientId:appointment.patient_id,patientName:appointment.patient_name}
+        : {origin:'home_professional_schedule',professionalId:ownId,slotDate:anchorDate}
+      const result = await getRpcService().setHomologationContext({roleCode:'administrativo_operacional',professionalId:null,specialtyId:null,testPatientId:patientId,reason:'Simulação administrativa da agenda Psicólogo 2.'})
+      if (result.status !== 'success') {setAppointmentFeedback('Não foi possível abrir o Administrativo de homologação.'); return}
+      // O contexto é recarregado da sessão autorizada; a origem apenas abre o formulário.
+      sessionStorage.setItem('capo.psicologo2.adminAgenda', JSON.stringify({account:accessContext.user_account_id,target}))
+      window.location.assign('/agenda')
+    } catch { setAppointmentFeedback('Não foi possível abrir a agenda administrativa de teste. Confira o perfil ativo.') }
+    finally {setTestAdminSwitching(false)}
+  }
+
+  useEffect(() => {
+    if (!accessContext.is_homologation_account || accessContext.homologation_context?.enabled !== true ||
+        accessContext.primary_context.code !== 'administrativo_operacional' || embeddedHome) return
+    const raw = sessionStorage.getItem('capo.psicologo2.adminAgenda')
+    if (!raw) return
+    sessionStorage.removeItem('capo.psicologo2.adminAgenda')
+    try {
+      const pending = JSON.parse(raw)
+      if (pending.account === accessContext.user_account_id && pending.target?.professionalId === 'dc47611e-9612-4240-a6c0-111d22c27ad3')
+        navigate('/agenda',{replace:true,state:pending.target})
+    } catch { /* origem inválida: permanecer na agenda administrativa */ }
+  }, [accessContext.user_account_id, accessContext.is_homologation_account, accessContext.primary_context.code, accessContext.homologation_context?.enabled, embeddedHome, navigate])
+
   function prepareSlotScheduling(slot: AgendaScheduleSlot) {
     if (isProfessional) return
     const catalogRow = catalogRows.find(
@@ -2531,9 +2568,10 @@ export function AgendaPage({
   }
 
   function renderIndividualPeriod(id: string) {
-    if (!individualAppointment(id)) return null
+    const appointment = individualAppointment(id)
+    if (!appointment || String(appointment.appointment_type).toLowerCase() !== 'retorno') return null
     return <span role="group" aria-label="Periodicidade do retorno">
-      {[7,14].map(days => <button key={days} type="button" className="agenda-slot-schedule-button"
+      {[7,14].map(days => <button key={days} type="button" className="agenda-slot-schedule-button" style={{fontSize:".75rem",padding:".2rem .4rem",fontWeight:(individualPeriods[id] ?? savedIndividualPeriods[id]) === days ? 700 : 400,outline:(individualPeriods[id] ?? savedIndividualPeriods[id]) === days ? "2px solid currentColor" : undefined}}
         aria-pressed={(individualPeriods[id] ?? savedIndividualPeriods[id]) === days} disabled={busyAppointmentId !== null}
         onClick={() => setIndividualPeriods(current => ({ ...current, [id]: days }))}>
         {days === 7 ? 'Semanal' : 'Quinzenal'}
@@ -3329,6 +3367,10 @@ export function AgendaPage({
           </>
         )}
 
+        {isPsychology2Test && <div className="agenda-contract-note">
+          <button type="button" className="agenda-slot-schedule-button" disabled={testAdminSwitching} onClick={() => void openTestAdministrativeAgenda()}>Administrativo de teste — agenda Psicólogo 2</button>
+          <small> Agendar e remarcar abre o contexto administrativo autorizado. Para atendimento, selecione novamente Psicólogo 2 com grupo no menu Perfil.</small>
+        </div>}
         {isScheillaFlow && groupContinuityFeedback && <section className="agenda-contract-note" aria-live="polite"><p>{groupContinuityFeedback}</p>{pendingGroupReturn && <button type="button" disabled={busyAppointmentId !== null} onClick={async () => { const id = pendingGroupReturn; setBusyAppointmentId(id); try {await runGroupFollowup(id); await load()} finally {setBusyAppointmentId(null)} }}>Tentar próximo grupo</button>}</section>}
         {isScheillaFlow && individualFeedback && <section className="agenda-contract-note" aria-live="polite">
           <p>{individualFeedback}</p>
@@ -4281,7 +4323,7 @@ export function AgendaPage({
               onReturn={isProfessional ? prepareProfessionalReturn : undefined}
               onCancel={prepareCancellation}
               onSchedule={
-                !isProfessional &&
+                isPsychology2Test ? (slot) => void openTestAdministrativeAgenda(slot) : !isProfessional &&
                 roleCodes.some((role) =>
                   ['administrador', 'administrativo_operacional'].includes(role),
                 )
@@ -4302,7 +4344,11 @@ export function AgendaPage({
                       onNotice={setFamilyReturnNotice} onFeedback={setAppointmentFeedback} />
                   : null
               }}
-              renderAdministrativeActions={!isProfessional && roleCodes.some((role) => ['administrador', 'administrativo_operacional'].includes(role))
+              renderAdministrativeActions={isPsychology2Test ? (appointmentId) => {
+                const appointment = calendarAppointments.find(item => item.appointment_id === appointmentId)
+                return appointment && appointment.attendance_status === 'agendado' && !ownArtetherapySession(appointmentId)
+                  ? <button type="button" className="agenda-slot-schedule-button" disabled={testAdminSwitching} onClick={() => void openTestAdministrativeAgenda(undefined,appointment)}>Remarcar</button> : null
+              } : !isProfessional && roleCodes.some((role) => ['administrador', 'administrativo_operacional'].includes(role))
                 ? (appointmentId) => {
                     const family = familyPsychologyCards.find((item) => String(item.appointment_id) === appointmentId)
                     if (family) return ['agendado', 'confirmado'].includes(String(family.attendance_status))
