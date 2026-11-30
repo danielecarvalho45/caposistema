@@ -1053,6 +1053,8 @@ export function AgendaPage({
   const [individualPeriods, setIndividualPeriods] = useState<Record<string, number>>({})
   const [savedIndividualPeriods, setSavedIndividualPeriods] = useState<Record<string, number>>({})
   const [pendingIndividualReturn, setPendingIndividualReturn] = useState<string | null>(null)
+  const [returnPeriodChoice, setReturnPeriodChoice] = useState<7 | 14 | null>(null)
+  const [returnPeriodDialog, setReturnPeriodDialog] = useState(false)
   const [individualFeedback, setIndividualFeedback] = useState('')
   const [groupContinuity, setGroupContinuity] = useState<Record<string, 'grupo' | 'individual' | 'encerramento'>>({})
   const [groupContinuityFeedback, setGroupContinuityFeedback] = useState('')
@@ -2561,10 +2563,12 @@ export function AgendaPage({
 
   function individualAppointment(id: string) {
     const row = state.status === 'success' ? state.data.find(item => item.appointment_id === id) : undefined
-    return row && row.professional_id === accessContext.professional_id &&
-      ['primeiro_capo','primeiro_especialidade','primeira_consulta','retorno'].includes(String(row.appointment_type).toLowerCase()) &&
+    const slot = scheduleGrid.status === 'success' ? scheduleGrid.data.find(item => item.appointment_id === id) : undefined
+    const source = row ?? slot
+    return source && source.professional_id === accessContext.professional_id &&
+      ['primeiro_capo','primeiro_especialidade','primeira_consulta','retorno'].includes(String(source.appointment_type).toLowerCase()) &&
       !familyPsychologyCards.some(item => String(item.appointment_id) === id) &&
-      !psychologyGroupSessions.some(session => session.participants.some(person => person.appointment_id === id)) ? row : undefined
+      !psychologyGroupSessions.some(session => session.participants.some(person => person.appointment_id === id)) ? source : undefined
   }
 
   function renderIndividualPeriod(id: string) {
@@ -2618,12 +2622,15 @@ export function AgendaPage({
         setIndividualFeedback(error?.message ?? 'Retorno não confirmado. Tente novamente.')
       } else if (result.status === 'choose_interval') {
         setPendingIndividualReturn(id)
+        setReturnPeriodChoice(null)
+        setReturnPeriodDialog(true)
         setIndividualFeedback('Escolha a periodicidade do acompanhamento.')
       } else if (result.status === 'unavailable') {
         setPendingIndividualReturn(id)
         setIndividualFeedback('Horário indisponível. Utilize Agendar retorno para escolher outra vaga.')
       } else if (result.status === 'scheduled' || result.status === 'existing') {
         setPendingIndividualReturn(null)
+        setReturnPeriodDialog(false)
         setIndividualFeedback(result.status === 'scheduled' ? 'Próximo retorno agendado.' : 'Já existe retorno agendado; nenhuma duplicidade criada.')
       } else {
         setPendingIndividualReturn(id)
@@ -2728,8 +2735,18 @@ export function AgendaPage({
       setAttendanceOverrides((current) => ({ ...current, [appointmentId]: action }))
       setAttendanceNotes('')
       setAttendanceReason('')
-      const isIndividualFollowup = isScheillaFlow && action === 'confirmado' && !!individualAppointment(appointmentId)
-      if (isIndividualFollowup) await runIndividualFollowup(appointmentId, individualPeriods[appointmentId])
+      const individualSource = isScheillaFlow && action === 'confirmado' ? individualAppointment(appointmentId) : undefined
+      const isIndividualFollowup = Boolean(individualSource)
+      if (individualSource) {
+        if (String(individualSource.appointment_type).toLowerCase() !== 'retorno') {
+          setPendingIndividualReturn(appointmentId)
+          setReturnPeriodChoice(null)
+          setReturnPeriodDialog(true)
+          setIndividualFeedback('Presença registrada. Escolha a periodicidade do retorno.')
+        } else {
+          await runIndividualFollowup(appointmentId, individualPeriods[appointmentId])
+        }
+      }
       const groupSession = isScheillaFlow && action === 'confirmado' ? ownArtetherapySession(appointmentId) : undefined
       const groupChoice = groupContinuity[appointmentId] ?? 'grupo'
       if (groupSession && groupChoice === 'grupo') await runGroupFollowup(appointmentId)
@@ -3374,12 +3391,35 @@ export function AgendaPage({
         {isScheillaFlow && groupContinuityFeedback && <section className="agenda-contract-note" aria-live="polite"><p>{groupContinuityFeedback}</p>{pendingGroupReturn && <button type="button" disabled={busyAppointmentId !== null} onClick={async () => { const id = pendingGroupReturn; setBusyAppointmentId(id); try {await runGroupFollowup(id); await load()} finally {setBusyAppointmentId(null)} }}>Tentar próximo grupo</button>}</section>}
         {isScheillaFlow && individualFeedback && <section className="agenda-contract-note" aria-live="polite">
           <p>{individualFeedback}</p>
-          {pendingIndividualReturn && [7,14].map(days => <button key={days} type="button" className="agenda-slot-schedule-button" disabled={busyAppointmentId !== null} onClick={async () => {
+          {pendingIndividualReturn && !returnPeriodDialog && [7,14].map(days => <button key={days} type="button" className="agenda-slot-schedule-button" disabled={busyAppointmentId !== null} onClick={async () => {
             const id = pendingIndividualReturn
             setBusyAppointmentId(id)
             try { await runIndividualFollowup(id, days); await load() } finally { setBusyAppointmentId(null) }
           }}>{days === 7 ? 'Semanal' : 'Quinzenal'}</button>)}
         </section>}
+        {isScheillaFlow && returnPeriodDialog && pendingIndividualReturn && (
+          <div role="dialog" aria-modal="true" aria-labelledby="scheilla-period-title"
+            style={{position:'fixed',inset:0,zIndex:10000,display:'grid',placeItems:'center',background:'rgba(35,40,55,.35)',padding:'1rem'}}>
+            <section className="agenda-schedule-form" style={{width:'min(100%, 420px)',maxHeight:'90vh',overflow:'auto',background:'var(--surface, #fff)',borderRadius:'16px',padding:'1.25rem',boxShadow:'0 10px 35px #0003'}}>
+              <h3 id="scheilla-period-title">Agendar retorno</h3>
+              <p>Selecione a periodicidade do acompanhamento. Mesmo dia da semana e horário.</p>
+              <div role="group" aria-label="Periodicidade" style={{display:'flex',gap:'.5rem'}}>
+                {([7,14] as const).map(days => <button key={days} type="button" className="agenda-slot-schedule-button"
+                  aria-pressed={returnPeriodChoice===days} style={{flex:1,outline:returnPeriodChoice===days?'2px solid currentColor':undefined}}
+                  onClick={()=>setReturnPeriodChoice(days)}>{days===7?'Semanal':'Quinzenal'}</button>)}
+              </div>
+              <p role="status">{individualFeedback}</p>
+              <button type="button" disabled={returnPeriodChoice===null || busyAppointmentId!==null} onClick={async ()=>{
+                const id=pendingIndividualReturn
+                if (!id || returnPeriodChoice===null) return
+                setBusyAppointmentId(id)
+                setReturnPeriodDialog(false)
+                try {await runIndividualFollowup(id,returnPeriodChoice);await load()} finally {setBusyAppointmentId(null)}
+              }}>Confirmar retorno</button>
+              <button type="button" onClick={()=>setReturnPeriodDialog(false)}>Definir depois</button>
+            </section>
+          </div>
+        )}
         {showScheduleForm && (
           <section className="agenda-schedule-form" aria-labelledby="schedule-title">
             <div className="agenda-section-heading">
