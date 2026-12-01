@@ -189,7 +189,7 @@ export function ActiveSearchPage({ accessContext }: Readonly<{ accessContext: Ac
       setFeedback(transferred || rescueOutcome === 'sem_resposta'
         ? 'Contato registrado. Próxima tentativa no Resgate em 15 dias.'
         : 'Resposta do paciente registrada e confirmada pelo banco.')
-      if (rescueOutcome === 'aceitou' && mode === 'oferta') {
+      if (rescueOutcome === 'aceitou' && (mode === 'oferta' || mode === 'resgate')) {
         navigate('/agenda', { state: { patientId: rescuePatientId,
           patientName: acceptedPatient ? label(acceptedPatient, 'patient_name', 'full_name') : '',
           origin: 'patient_record' } })
@@ -463,10 +463,10 @@ export function ActiveSearchPage({ accessContext }: Readonly<{ accessContext: Ac
                           ? new Date(item.next_contact_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
                           : 'Não programada'}</small>
                       )}
-                      <button type="button" disabled={busy || (
+                      <button type="button" disabled={busy || (mode === 'oferta' &&
                         typeof item.next_contact_at === 'string' && new Date(item.next_contact_at).getTime() > Date.now()
-                      )} onClick={() => { setRescuePatientId(patientId); setRescueResult(''); setRescueOutcome('sem_resposta') }}>
-                        {mode === 'oferta' ? 'Registrar segundo contato (após 72h)' : 'Registrar nova tentativa (15 dias)'}
+                      )} onClick={() => { setRescuePatientId(patientId); setRescueResult(''); setRescueOutcome(mode === 'resgate' && typeof item.next_contact_at === 'string' && new Date(item.next_contact_at).getTime() > Date.now() ? 'aceitou' : 'sem_resposta') }}>
+                        {mode === 'oferta' ? 'Registrar segundo contato (após 72h)' : typeof item.next_contact_at === 'string' && new Date(item.next_contact_at).getTime() > Date.now() ? 'Registrar aceite da Oferta CAPO' : 'Registrar nova tentativa (15 dias)'}
                       </button>
                       {rescuePatientId === patientId && (
                         <div className="gestor-panel">
@@ -483,12 +483,12 @@ export function ActiveSearchPage({ accessContext }: Readonly<{ accessContext: Ac
                           </label>
                           <label>Resposta informada pelo paciente
                             <select value={rescueOutcome} onChange={(event) => setRescueOutcome(event.target.value as 'sem_resposta' | 'aceitou' | 'recusou')}>
-                              <option value="sem_resposta">Sem resposta — continuar resgate</option>
+                              <option value="sem_resposta" disabled={mode === 'resgate' && typeof item.next_contact_at === 'string' && new Date(item.next_contact_at).getTime() > Date.now()}>Sem resposta — continuar resgate</option>
                               <option value="aceitou">Aceitou expressamente</option>
-                              <option value="recusou">Recusou expressamente</option>
+                              <option value="recusou" disabled={mode === 'resgate' && typeof item.next_contact_at === 'string' && new Date(item.next_contact_at).getTime() > Date.now()}>Recusou expressamente</option>
                             </select>
                           </label>
-                          <button type="button" disabled={busy || rescueResult.trim().length < 2} onClick={() => void registerRescueContact()}>
+                          <button type="button" disabled={busy || rescueResult.trim().length < 2 || (mode === 'resgate' && rescueOutcome !== 'aceitou' && typeof item.next_contact_at === 'string' && new Date(item.next_contact_at).getTime() > Date.now())} onClick={() => void registerRescueContact()}>
                             {busy ? 'Registrando…' : 'Salvar contato real'}
                           </button>
                           <button type="button" disabled={busy} onClick={() => setRescuePatientId('')}>Cancelar</button>
