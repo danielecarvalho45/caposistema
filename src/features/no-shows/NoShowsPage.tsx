@@ -74,6 +74,17 @@ function formatDate(value: string | null, includeTime = false) {
   }).format(date)
 }
 
+function buildNoShowMessage(item: NoShowFollowup, context: AccessContext) {
+  const identity = context.real_identity ?? context
+  const name = identity.full_name?.trim() || context.username
+  const title = identity.function_title?.trim()
+  const isInternal = identity.roles.some((role) => role.code === 'administrador')
+  const signature = [name, !isInternal && title && !/gestor|gestora|titular/i.test(title) ? title : null, 'Centro de Apoio ao Paciente Oncológico – CAPO.'].filter(Boolean).join('\n')
+  const firstName = item.patient_name.trim().split(/\s+/)[0]
+  const professional = item.professional_name ? ` com o profissional ${item.professional_name}` : ''
+  return `Olá, ${firstName}! Tudo bem? 🌻\n\nAqui é do Centro de Apoio ao Paciente Oncológico – CAPO.\n\nVerificamos que você não compareceu à consulta${professional}, no dia ${formatDate(item.no_show_date)}.\n\nGostaríamos de saber se está tudo bem e se podemos remarcar sua consulta.\n\nAguardamos seu retorno.\n\nAtenciosamente,\n${signature}`
+}
+
 function stateError<T>(state: AsyncState<T>) {
   return state.status === 'error' ? state.error.message : null
 }
@@ -383,6 +394,7 @@ export function NoShowsPage({
                 <PatientWhatsAppButton
                   patientId={selected.patient_id}
                   label="WhatsApp do paciente"
+                  message={buildNoShowMessage(selected, accessContext)}
                 />
               )}
 
