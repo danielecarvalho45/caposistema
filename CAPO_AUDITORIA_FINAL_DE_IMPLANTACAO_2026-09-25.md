@@ -1,4 +1,10 @@
 
+## 01/12/2026 — VERDE — Faltosos: autoria e WhatsApp
+
+Titular autorizou exclusivamente identificar quem registrou a falta e preencher mensagem de WhatsApp aprovada, com nome do login e função profissional quando aplicável, omitindo Gestor/Titular. Preservar remarcação, contatos, histórico, notificações, estética, permissões e isolamento. NoShowsPage usa professional_name da agenda e PatientWhatsAppButton sem message; componente já suporta message. Auditoria física: oito transições para faltou com autor vinculado a auth_user_id; não atribuir autoria sem evidência. Backup backup/faltosos-autoria-whatsapp-2026-12-01. Alteração e homologação ainda pendentes neste registro de escopo.
+
+---
+
 ## 30/11/2026 — DIAGNÓSTICO — Faltosos: remarcação e disponibilidade profissional
 
 Relato da Titular: no Gestor/Titular, data informada não efetiva consulta e opção de reagendamento apresenta horários fora da agenda criada; investigar igualmente AO. Documento Mestre e código main consultados. NoShowsPage.tsx (blob aa9dc112a969c3d32e13a385749e4f77426b756d) encaminha para /agenda com origem no_show_reschedule, paciente, profissional e consulta originais. Registro de contato via register_no_show_contact_for_interface grava next_contact_date, não cria consulta. AgendaPage.tsx (blob a501ddd9e8b8877f7f378d8969757a27aaa733c4) abre formulário de remarcação, utiliza CapoDateInput sem restrição a dias de atendimento e lista horários retornados por getAvailableAppointmentSlots. RPC física reschedule_appointment_for_interface consultada somente leitura: exige profissional original e acompanhamento ativo, delega criação à create_appointment_for_interface e vincula sucessor ao original. Causa da oferta de horários indevidos na RPC de disponibilidade e eventual falha efetiva de gravação ainda não demonstradas; não declarar diagnóstico completo sem verificar contratos de grade/slots e erro de execução.
