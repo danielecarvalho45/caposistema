@@ -69,6 +69,8 @@ export function QueuePage({
   const location = useLocation()
   const queueParams = new URLSearchParams(location.search)
   const highlightedWaitingListId = queueParams.get('waitingListId') ?? ''
+  const vacancyNoticeId = queueParams.get('vacancyNoticeId') ?? ''
+  const [familyVacancy, setFamilyVacancy] = useState<{ status: string; professional_name?: string; slots?: string[] } | null>(null)
   const highlightedQueueKind =
     queueParams.get('queueKind') === 'family' ? 'family' : 'patient'
   const [state, setState] =
@@ -120,6 +122,23 @@ export function QueuePage({
   const canAddPatient = accessContext.roles.some((role) =>
     role.code === 'administrador' || role.code === 'administrativo_operacional',
   )
+
+  useEffect(() => {
+    setFamilyVacancy(null)
+    if (!isAdministrativeOperational || highlightedQueueKind !== 'family' || !highlightedWaitingListId) return
+    let active = true
+    const client = getSupabaseClient() as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{data: unknown; error: unknown}> }
+    const refresh = async () => {
+      try {
+        const result = await client.rpc('get_family_vacancy_notice_for_interface', {p_waiting_list_id: highlightedWaitingListId, p_notification_id: vacancyNoticeId || null})
+        if (active) setFamilyVacancy(result.error ? {status:'error'} : result.data as {status:string; professional_name?:string; slots?:string[]})
+      } catch { if (active) setFamilyVacancy({status:'error'}) }
+    }
+    void refresh()
+    const timer = window.setInterval(() => void refresh(), 30000)
+    window.addEventListener('focus', refresh)
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', refresh) }
+  }, [isAdministrativeOperational, highlightedQueueKind, highlightedWaitingListId, vacancyNoticeId, familyQueue])
 
   useEffect(() => {
     if (!canAddPatient) return
@@ -654,7 +673,11 @@ export function QueuePage({
 
         {highlightedQueueKind === 'family' && highlightedWaitingListId && (
           <p className="queue-suggestion-note" role="status">
-            Vaga liberada: o familiar elegível sugerido pelo CAPO está destacado abaixo.
+            {familyVacancy?.status === 'available' && familyVacancy.slots?.length ? <>
+              <strong>Vaga liberada — {familyVacancy.professional_name}</strong>{' — '}
+              {familyVacancy.slots.map(slot => new Date(slot).toLocaleString('pt-BR', {timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'})).join(' | ')}
+              {' · Familiar sugerido destacado abaixo.'}
+            </> : familyVacancy?.status === 'unavailable' ? 'A vaga indicada não está mais disponível. Consulte a agenda oficial.' : familyVacancy?.status === 'not_found' ? 'Familiar sugerido destacado abaixo. Aviso sem data e horário vinculados; consulte a agenda oficial.' : familyVacancy?.status === 'error' ? 'Não foi possível verificar a vaga. Consulte a agenda oficial.' : 'Consultando data e horário da vaga na agenda oficial…'}
           </p>
         )}
         {familyQueue.status === 'loading' && <p>Carregando fila de familiares…</p>}
