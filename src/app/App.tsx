@@ -86,7 +86,9 @@ function notificationContextHref(
       notification.entity_type === 'family_psychology_waiting_list'
         ? 'family'
         : 'patient'
-    return `/fila?waitingListId=${encodeURIComponent(notification.entity_id)}&queueKind=${kind}`
+    const vacancy = notification.notification_type === 'family_waiting_list_vacancy' && kind === 'family'
+      ? `&vacancyNoticeId=${encodeURIComponent(notification.notification_id)}` : ''
+    return `/fila?waitingListId=${encodeURIComponent(notification.entity_id)}&queueKind=${kind}${vacancy}`
   }
 
   if (
