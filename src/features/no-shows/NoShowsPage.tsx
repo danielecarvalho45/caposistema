@@ -81,8 +81,9 @@ function buildNoShowMessage(item: NoShowFollowup, context: AccessContext) {
   const isInternal = identity.roles.some((role) => role.code === 'administrador')
   const signature = [name, !isInternal && title && !/gestor|gestora|titular/i.test(title) ? title : null, 'Centro de Apoio ao Paciente Oncológico – CAPO.'].filter(Boolean).join('\n')
   const firstName = item.patient_name.trim().split(/\s+/)[0]
+  const specialty = item.specialty_name ? ` de ${item.specialty_name}` : ''
   const professional = item.professional_name ? ` com o profissional ${item.professional_name}` : ''
-  return `Olá, ${firstName}! Tudo bem? 🌻\n\nAqui é do Centro de Apoio ao Paciente Oncológico – CAPO.\n\nVerificamos que você não compareceu à consulta${professional}, no dia ${formatDate(item.no_show_date)}.\n\nGostaríamos de saber se está tudo bem e se podemos remarcar sua consulta.\n\nAguardamos seu retorno.\n\nAtenciosamente,\n${signature}`
+  return `Olá, ${firstName}! Tudo bem? 🌻\n\nAqui é do Centro de Apoio ao Paciente Oncológico – CAPO.\n\nVerificamos que você não compareceu à consulta${specialty}${professional}, no dia ${formatDate(item.no_show_date)}.\n\nGostaríamos de saber se está tudo bem e se podemos remarcar sua consulta.\n\nAguardamos seu retorno.\n\nAtenciosamente,\n${signature}`
 }
 
 function stateError<T>(state: AsyncState<T>) {
@@ -320,6 +321,7 @@ export function NoShowsPage({
                       <strong>{item.patient_name}</strong>
                       <span>{statusLabels[item.active_search_status] ?? item.active_search_status}</span>
                       <small>Falta em {formatDate(item.no_show_date)} · {item.professional_name ?? 'Profissional não informado'}</small>
+                      <small>Falta registrada por: {item.no_show_registered_by_name ?? 'Autoria não identificada'}</small>
                     </Link>
                   ))}
                 </div>
@@ -368,6 +370,22 @@ export function NoShowsPage({
                 <div>
                   <dt>CMS</dt>
                   <dd>{selected.cms ?? 'Não informado'}</dd>
+                </div>
+                <div>
+                  <dt>Data da falta</dt>
+                  <dd>{formatDate(selected.no_show_date)}</dd>
+                </div>
+                <div>
+                  <dt>Profissional da consulta</dt>
+                  <dd>{selected.professional_name ?? 'Não informado'}</dd>
+                </div>
+                <div>
+                  <dt>Especialidade</dt>
+                  <dd>{selected.specialty_name ?? 'Não informada'}</dd>
+                </div>
+                <div>
+                  <dt>Falta registrada por</dt>
+                  <dd>{selected.no_show_registered_by_name ?? 'Autoria não identificada'}</dd>
                 </div>
                 <div>
                   <dt>Tentativas</dt>
