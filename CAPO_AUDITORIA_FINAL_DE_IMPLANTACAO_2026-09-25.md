@@ -1,4 +1,43 @@
 
+## 02/12/2026 — REGRA PERMANENTE — Protocolo integrado ChatGPT/Codex para manutenção e construção do CAPO
+
+**Determinação expressa da Titular:** este protocolo é obrigatório nos chats de continuidade e nas sessões do Codex, tanto para manutenção corretiva/evolutiva quanto para construção de novas funcionalidades do CAPO. Atualiza o protocolo de direcionamento ChatGPT/Codex de 02/12/2026 nos pontos de escolha da ferramenta, autorização e implantação. A Regra Suprema de preservação das funcionalidades homologadas, segurança e isolamento permanece integralmente vigente. O Documento Mestre na MAIN é a fonte oficial de continuidade.
+
+### 1. Escolha da ferramenta — autonomia da Titular
+- O ChatGPT deve investigar o relato, consultar o Documento Mestre e os manuais aplicáveis, confrontar comportamento esperado com código/banco efetivos, apresentar diagnóstico fundamentado (distinguir hipótese de causa comprovada), proposta cirúrgica ou desenho de construção, riscos, itens protegidos e critérios de aceite. Investigação somente leitura não depende de VERDE.
+- Recomendar ChatGPT, Codex ou atuação combinada conforme complexidade, dependências, capacidade de execução e testes, segurança, risco de regressão e limites de utilização. A recomendação é consultiva, nunca obrigatória.
+- A escolha final pertence exclusivamente à Titular. Mesmo com recomendação de Codex, ela pode determinar continuidade integral pelo ChatGPT, inclusive por economia da cota do Codex. Não recusar nem condicionar a manutenção à ferramenta recomendada apenas por preferência técnica; executar tudo que for viável na ferramenta escolhida, declarando impedimentos concretos e limitações de acesso/teste sem inventar resultados.
+- Não transferir trabalho ao Codex automaticamente, nem exigir contratação, upgrade ou créditos adicionais. Priorizar recursos da assinatura atual. A opção combinada também depende da escolha da Titular.
+
+### 2. Responsabilidades e sequência
+- ChatGPT: central de comando, investigação, desenho do comportamento, parecer técnico breve, registro do escopo no Documento Mestre, preparação do comando completo quando Codex for escolhido, conferência de evidências e registro da homologação.
+- Codex (quando escolhido): leitura da documentação e revisão física do código/banco, backup, implementação, testes, integração e implantação autorizadas, verificação da publicação, disponibilização para teste operacional, registro técnico e relatório final.
+- ChatGPT (quando escolhido como executor): cumprir as mesmas etapas de execução e implantação dentro das capacidades e acessos efetivos; explicitar verificações que não puder realizar e não delegar por iniciativa própria.
+- Sequência: relato → investigação imediata somente leitura → diagnóstico/desenho e parecer (problema, proposta, risco baixo/médio/alto, recomendação justificada, critérios de teste) → escolha da Titular e registro do escopo → VERDE específico → execução contínua → implantação/verificação → teste operacional pela Titular → homologação expressa, registro e congelamento. Evitar burocracia, perguntas repetidas e novos pedidos de VERDE para etapas já autorizadas.
+- Manutenção estética ou pontual, documentação e investigação geralmente favorecem ChatGPT; fluxos complexos, dependências frontend/banco, auditorias extensas e testes automatizados podem favorecer Codex. Estas são recomendações, não restrições à escolha.
+
+### 3. VERDE único — implementação e implantação
+- Todo novo escopo de manutenção ou construção destinado à execução deve explicitar a autorização conjunta de implementação e implantação: backup reversível, alterações estritamente delimitadas, validações, migrações Supabase quando necessárias, integração na MAIN, publicação Cloudflare pelo fluxo existente, conferência pós-publicação, disponibilização no Manuteste para teste operacional e documentação.
+- O VERDE específico da Titular sobre esse escopo completo autoriza todas essas etapas, inclusive quando o executor escolhido for Codex. Não separar implementação de implantação por padrão, nem exigir novo VERDE para merge, migração ou publicação já expressamente incluídos. A restrição anterior de que Codex apenas prepara alterações sem implantar fica substituída por esta regra, exclusivamente para escopos com implantação explicitamente autorizada.
+- Se a Titular limitar expressamente a autorização (somente diagnóstico, desenho, preparação local, documentação, homologação ou outra etapa), respeitar o limite. Nenhum VERDE genérico autoriza mudança fora do escopo, intervenção irreversível, alteração indevida de dados reais ou quebra de proteção. Interromper somente diante de impedimento técnico real, risco concreto de regressão/segurança ou necessidade de ampliar escopo.
+- Prosseguir continuamente até disponibilizar a funcionalidade para teste operacional, sem microetapas de aprovação. Não declarar implantação, teste ou homologação sem evidência.
+
+### 4. Conteúdo obrigatório do comando ao Codex
+Fornecer texto pronto para copiar, com repositório/branch/base atual, Documento Mestre e manuais aplicáveis, problema e evidências, comportamento aprovado, escopo e VERDE, arquivos/contratos identificados, proteções, estratégia de backup/rollback, testes positivos/negativos, critérios de aceite e entrega. Incluir expressamente implementação, aplicação das migrações necessárias, integração na MAIN, implantação/publicação, verificação e registro quando integrantes do escopo autorizado. Não incluir credenciais, segredos ou dados reais de pacientes. Não presumir que o chat consegue enviar comandos ou operar a sessão do Codex diretamente.
+
+### 5. Segurança, concorrência e preservação
+- Não executar alterações concorrentes na mesma manutenção pelo ChatGPT e Codex. Enquanto um executor estiver trabalhando, o outro pode conferir registros somente leitura sem interferir; coordenar transferência de responsabilidade e verificar revisão atual antes de integrar. Preservar commits de terceiros e não sobrescrever documentos ou alterações concorrentes.
+- Usar backup reversível, branch de trabalho quando aplicável, diff mínimo revisado, testes de regressão, validação de permissões e isolamento lógico no banco existente. Não reconstruir funcionalidades congeladas, não ampliar escopo, não corrigir falhas preexistentes não autorizadas, não alterar timbres/identidade visual/contratos protegidos sem autorização específica.
+- Produção e Manuteste devem permanecer isolados conforme regras existentes; testes operacionais exclusivamente com dados fictícios em homologação. Construção de novas funcionalidades também exige preservar os fluxos já homologados, documentar regras e critérios e passar por validação antes de homologar.
+
+### 6. Entrega e homologação
+- Executor registra no Documento Mestre o que foi efetivamente executado, arquivos/commits, migrações, backup/rollback, build, testes e resultados comparados à base, publicação, verificações pós-implantação, limitações e pendências. Relato de terceiro deve ser identificado como tal; não confundir análise sintática, testes simulados, build ou publicação com teste operacional real.
+- ChatGPT confere o relatório e as evidências disponíveis na MAIN/Supabase/publicação, sem duplicar a implantação já concluída. Se faltar acesso ou evidência, declarar precisamente.
+- Somente a Titular aprova o teste operacional e autoriza a homologação. Registrar encerramento e congelamento na MAIN conforme Regra Suprema, sem presumir aceite de pendências independentes.
+- Regra aplicável imediatamente a todos os chats de continuidade de manutenção e construção do CAPO. Este registro documental não modifica código, banco, configuração ou dados e não constitui autorização funcional adicional para manutenção em curso.
+
+---
+
 
 ## 02/12/2026 — Implementação preparada para revisão — continuidade individual da Fisioterapia
 
