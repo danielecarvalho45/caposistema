@@ -167,6 +167,8 @@ export type NoShowFollowup = Readonly<{
   cms: string | null
   professional_id: string
   professional_name: string | null
+  specialty_name?: string | null
+  no_show_registered_by_name?: string | null
   no_show_date: string
   active_search_status: string
   contact_attempts: number
@@ -1098,6 +1100,8 @@ function parseNoShowFollowups(value: unknown): readonly NoShowFollowup[] {
       cms: nullableString(item, 'cms', operation),
       professional_id: requiredString(item, 'professional_id', operation),
       professional_name: nullableString(item, 'professional_name', operation),
+      specialty_name: typeof item.specialty_name === 'string' ? item.specialty_name : null,
+      no_show_registered_by_name: typeof item.no_show_registered_by_name === 'string' ? item.no_show_registered_by_name : null,
       no_show_date: requiredString(item, 'no_show_date', operation),
       active_search_status: requiredString(
         item,
