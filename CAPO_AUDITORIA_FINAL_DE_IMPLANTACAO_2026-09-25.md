@@ -1,4 +1,10 @@
 
+## 02/12/2026 — HOMOLOGADO, ENCERRADO E CONGELADO — Faltosos: botão Agendar amarelo
+
+Titular confirmou verificação operacional e autorizou expressamente a homologação da alteração estética do botão Agendar na aba Remanejamento / Remarcação. Escopo aprovado: amarelo pastel, tamanho compacto, sem borda, relevo 3D suave e ícone discreto de calendário. Implementação exclusivamente em src/features/no-shows/no-shows-page.css, commit 9422f5264c031a1b6992614bfab0c22335b3f5fe; backup backup/faltosos-agendar-amarelo-2026-12-02. Preservados Link e estado de navegação para a agenda, regras de remarcação, autoria, mensagens, histórico, permissões e banco. Homologação baseada na verificação relatada pela Titular, sem confirmação independente de build/deploy ou testes automatizados. Manutenção estética ENCERRADA E CONGELADA conforme Regra Suprema. Reabrir somente mediante solicitação específica e novo VERDE. Nenhuma alteração de código, banco ou dados nesta etapa; somente registro documental.
+
+---
+
 ## 02/12/2026 — VERDE — Faltosos: apresentação do botão Agendar
 
 Titular aprovou exclusivamente apresentação compacta, amarelo pastel, relevo 3D suave, sem borda, com ícone discreto de calendário, na aba Remanejamento / Remarcação. Diagnóstico: Link existente para /agenda sem estilo de botão; CSS atual estiliza apenas button nesse bloco. Ferramenta: ChatGPT, intervenção pontual em CSS, sem necessidade de reconstrução. Backup backup/faltosos-agendar-amarelo-2026-12-02. Preservar integralmente destino, estado de navegação, regras de agendamento, permissões, histórico, autoria, WhatsApp, banco, isolamento e demais controles homologados. Teste previsto: visual desktop/mobile, foco por teclado e abertura da mesma agenda do profissional. VERDE recebido; homologação estética aberta.
