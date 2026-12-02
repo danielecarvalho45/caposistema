@@ -1,3 +1,9 @@
+## 02/12/2026 — HOMOLOGAÇÃO E FECHAMENTO — Faltosos: integração com agenda e reagendamento
+
+Titular informou teste operacional concluído com sucesso: integração do fluxo de Faltosos com a agenda e finalização de ocorrência. Em resposta à confirmação específica sobre apresentação exclusiva dos dias e horários disponíveis da agenda do profissional, respondeu afirmativamente. Homologação operacional registrada conforme declaração da Titular; ocorrência anterior de 30/11/2026 encerrada. Preservar profissional original, disponibilidade efetiva, bloqueios, vínculo com consulta anterior, histórico, permissões, notificações e isolamento lógico. Não alterar funcionalidades homologadas sem erro concreto e novo VERDE específico. Não houve correção de código ou banco nesta sessão; não se atribui o resultado a uma intervenção técnica desta sessão nem se afirma execução independente de testes ou teste separado no perfil AO. Fechamento conforme Regra Suprema.
+
+---
+
 
 ## 02/12/2026 — Protocolo de direcionamento ChatGPT/Codex — continuidade de manutenção
 
