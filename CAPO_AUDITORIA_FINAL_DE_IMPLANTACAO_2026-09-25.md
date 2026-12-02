@@ -1,3 +1,9 @@
+
+## 02/12/2026 — HOMOLOGADO, ENCERRADO E CONGELADO — Faltosos: autoria e WhatsApp
+
+Titular confirmou expressamente que realizou o teste operacional e autorizou a homologação. Escopo homologado: identificação do responsável pelo registro da falta, especialidade e profissional da consulta, mensagem preestabelecida no WhatsApp e assinatura automática do login, omitindo Gestor/Titular nas mensagens externas. Preservar integralmente remarcação, notificações, histórico, permissões, estética e isolamento lógico. Manutenção encerrada e congelada conforme Regra Suprema; reabertura somente mediante problema concreto e novo VERDE específico. A homologação é baseada no teste relatado pela Titular, não em confirmação independente de build, deploy ou teste de todos os perfis pelo assistente; ressalvas técnicas anteriores permanecem registradas. Nenhuma alteração de código, banco ou dados nesta etapa, somente registro documental. Não estender este aceite a outras pendências de Faltosos.
+
+---
 ## 02/12/2026 — HOMOLOGAÇÃO E FECHAMENTO — Faltosos: integração com agenda e reagendamento
 
 Titular informou teste operacional concluído com sucesso: integração do fluxo de Faltosos com a agenda e finalização de ocorrência. Em resposta à confirmação específica sobre apresentação exclusiva dos dias e horários disponíveis da agenda do profissional, respondeu afirmativamente. Homologação operacional registrada conforme declaração da Titular; ocorrência anterior de 30/11/2026 encerrada. Preservar profissional original, disponibilidade efetiva, bloqueios, vínculo com consulta anterior, histórico, permissões, notificações e isolamento lógico. Não alterar funcionalidades homologadas sem erro concreto e novo VERDE específico. Não houve correção de código ou banco nesta sessão; não se atribui o resultado a uma intervenção técnica desta sessão nem se afirma execução independente de testes ou teste separado no perfil AO. Fechamento conforme Regra Suprema.
