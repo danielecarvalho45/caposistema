@@ -1,4 +1,47 @@
 
+## 02/12/2026 — FLUXO ESTRUTURAL — Fisioterapia / Danilo: continuidade individual semanal e quinzenal
+
+**Autorização e status:** Titular solicitou expressamente registrar o desenho apresentado neste chat. Escopo exclusivamente documental. FLUXO PROPOSTO E REGISTRADO — IMPLEMENTAÇÃO PENDENTE DE VERDE ESPECÍFICO. Referência: continuidade individual da Scheilla (Sheila) e do Psicólogo 2 com grupo, registrada em 27/11 e consolidada em 30/11/2026, com aprovação operacional relatada no Manuteste em 30/11. Não presumir teste integral no perfil real da Sheila. Adaptar somente o fluxo individual para Danilo (Fisioterapia) e perfil fictício equivalente de homologação, cuja identidade e configuração deverão ser verificadas antes de implementar. Não incluir grupo, Arteterapia ou familiar cuidador.
+
+### 1. Decisão ao confirmar presença/iniciar atendimento individual
+Consultar acompanhamento ativo da especialidade, paciente, profissional, ciclo atual, frequência registrada e próxima consulta válida. Primeira consulta ou retorno antigo sem programação definida: abrir Tela A. Paciente já atendido na especialidade mantém classificação de retorno, inclusive após encerramento e retomada; novo ciclo não herda automaticamente a frequência anterior. Não inferir periodicidade clínica de registros antigos. Falta segue o fluxo de Faltosos homologado, sem gerar retorno automático por esta regra.
+
+### 2. Tela A — sem programação definida
+Apresentar quatro botões compactos 3D, cores suaves CAPO, ícones, duas colunas, na ordem:
+| Semanal | Quinzenal |
+| --- | --- |
+| Data específica | Encerramento |
+
+- Semanal: um clique agenda somente a próxima consulta, 7 dias depois da consulta atual, no mesmo dia da semana e horário, e persiste frequência de 7 dias para o acompanhamento/ciclo atual com Danilo.
+- Quinzenal: equivalente, 14 dias depois e frequência de 14 dias.
+- Data específica: abrir escolha de data e horários efetivamente disponíveis na agenda oficial de Danilo; confirmar uma única reserva, sem presumir nova frequência pela escolha isolada.
+- Encerramento: abrir fluxo de encerramento assistencial existente, sem encerrar automaticamente todo o ciclo geral ou gerar novo retorno.
+- Se já existir próxima consulta válida, não duplicar nem substituir silenciosamente; permitir definição de frequência e remarcação legítima conforme fluxo existente.
+
+### 3. Tela B — retorno com programação definida
+Ao confirmar presença, reconhecer a frequência do acompanhamento/ciclo atual. Se não existir próxima consulta válida, tentar gerar somente a próxima em 7/14 dias, mesmo horário da consulta atual. Se já existir, reutilizar o registro. Exibir frequência e data/hora efetivamente gravadas. Apresentar quatro botões na ordem:
+| OK | Remarcar |
+| --- | --- |
+| Alterar frequência | Encerramento |
+
+- OK: primeiro botão, verde suave, ícone de confirmação. Fechar imediatamente a janela e retornar à agenda, sem nova gravação, alteração de frequência ou duplicação de avisos.
+- Remarcar: encaminhar solicitação de remarcação da consulta pertinente ao Administrativo, como no fluxo da Sheila; não permitir remarcação direta pelo fisioterapeuta por esta ação. Preservar histórico, permissões, acompanhamento, aceite e feedback individual ao solicitante, inclusive no Manuteste. Disponível também para retornos antigos sem frequência.
+- Alterar frequência: alternar semanal/quinzenal, persistir para o ciclo atual, verificar disponibilidade e eventual próxima reserva; não duplicar nem alterar consulta existente silenciosamente, respeitar fluxo autorizado de remarcação.
+- Encerramento: abrir processo oficial existente, sem gerar retorno adicional.
+- Em caso de horário ocupado, bloqueado, fora da grade efetiva ou indisponível, informar claramente e permitir seleção de alternativa real; nunca afirmar que houve reserva sem confirmação da gravação.
+
+### 4. Proteções técnicas e escopo
+Manter a agenda individual oficial de Danilo, sua grade, duração, intervalos, exceções e bloqueios; não copiar a grade da Sheila. Não criar séries futuras antecipadas, agendas paralelas ou segundo banco. Prevenir duplicidade por paciente/profissional/ciclo e preservar histórico e permissões. Isolar dados reais e fictícios no Manuteste. Preservar integralmente Psicologia, Arteterapia, familiar cuidador, demais especialidades, Faltosos, solicitações, notificações, interface e demais comportamentos homologados. Não alterar dados clínicos nem atribuir frequência a pacientes reais por migração. Usar o padrão visual CAPO já aprovado.
+
+### 5. Parecer técnico e critérios de aceite
+Diagnóstico de leitura: AgendaPage.tsx utiliza isScheillaFlow restrito aos dois identificadores de profissionais da Psicologia e RPCs específicas capo_scheilla_followup_periods e capo_scheilla_individual_continuity; grupo utiliza mecanismo separado capo_scheilla_artetherapy_followup. Não ampliar simplesmente a condição compartilhada de grupo/individual; analisar contratos e separar com segurança o escopo individual da Fisioterapia, preservando a proteção da Psicologia. Ferramenta recomendada: CODEX / fluxo combinado, devido às dependências frontend/Supabase, necessidade de revisão de permissões e execução de build e testes de regressão. Antes de executar: consultar manuais aplicáveis, identificar perfil real e fictício, verificar regras físicas, registrar escopo, obter VERDE específico, criar backup reversível e revisar diff mínimo. Depois do VERDE, prosseguir continuamente no escopo até teste operacional, salvo impedimento técnico real.
+
+Testar no Manuteste exclusivamente com pacientes fictícios: primeira consulta semanal/quinzenal, retorno automático de 7/14 dias, paciente antigo sem frequência, retorno após encerramento, data específica, alteração de frequência em ambos os sentidos, persistência após recarga, conflito de horário, bloqueio, próxima consulta preexistente, ausência de duplicidade, OK sem efeitos adicionais, solicitação de remarcação e feedback administrativo, falta, encerramento, isolamento e ausência de regressão na Sheila/Psicólogo 2 e demais perfis. Conferir build, publicação e evidências; homologação expressa da Titular obrigatória.
+
+**STATUS: REGISTRADO — PENDENTE DE VERDE DE IMPLEMENTAÇÃO.** Nenhuma alteração de código, banco, agenda, perfil, periodicidade ou dados autorizada ou efetuada por este registro documental.
+
+---
+
 ## 02/12/2026 — HOMOLOGADO, ENCERRADO E CONGELADO — Faltosos: botão Agendar amarelo
 
 Titular confirmou verificação operacional e autorizou expressamente a homologação da alteração estética do botão Agendar na aba Remanejamento / Remarcação. Escopo aprovado: amarelo pastel, tamanho compacto, sem borda, relevo 3D suave e ícone discreto de calendário. Implementação exclusivamente em src/features/no-shows/no-shows-page.css, commit 9422f5264c031a1b6992614bfab0c22335b3f5fe; backup backup/faltosos-agendar-amarelo-2026-12-02. Preservados Link e estado de navegação para a agenda, regras de remarcação, autoria, mensagens, histórico, permissões e banco. Homologação baseada na verificação relatada pela Titular, sem confirmação independente de build/deploy ou testes automatizados. Manutenção estética ENCERRADA E CONGELADA conforme Regra Suprema. Reabrir somente mediante solicitação específica e novo VERDE. Nenhuma alteração de código, banco ou dados nesta etapa; somente registro documental.
