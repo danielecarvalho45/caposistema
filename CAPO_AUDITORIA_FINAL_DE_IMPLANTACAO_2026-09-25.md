@@ -1,4 +1,10 @@
 
+## 02/12/2026 — VERDE — Faltosos: apresentação do botão Agendar
+
+Titular aprovou exclusivamente apresentação compacta, amarelo pastel, relevo 3D suave, sem borda, com ícone discreto de calendário, na aba Remanejamento / Remarcação. Diagnóstico: Link existente para /agenda sem estilo de botão; CSS atual estiliza apenas button nesse bloco. Ferramenta: ChatGPT, intervenção pontual em CSS, sem necessidade de reconstrução. Backup backup/faltosos-agendar-amarelo-2026-12-02. Preservar integralmente destino, estado de navegação, regras de agendamento, permissões, histórico, autoria, WhatsApp, banco, isolamento e demais controles homologados. Teste previsto: visual desktop/mobile, foco por teclado e abertura da mesma agenda do profissional. VERDE recebido; homologação estética aberta.
+
+---
+
 ## 02/12/2026 — HOMOLOGADO, ENCERRADO E CONGELADO — Faltosos: autoria e WhatsApp
 
 Titular confirmou expressamente que realizou o teste operacional e autorizou a homologação. Escopo homologado: identificação do responsável pelo registro da falta, especialidade e profissional da consulta, mensagem preestabelecida no WhatsApp e assinatura automática do login, omitindo Gestor/Titular nas mensagens externas. Preservar integralmente remarcação, notificações, histórico, permissões, estética e isolamento lógico. Manutenção encerrada e congelada conforme Regra Suprema; reabertura somente mediante problema concreto e novo VERDE específico. A homologação é baseada no teste relatado pela Titular, não em confirmação independente de build, deploy ou teste de todos os perfis pelo assistente; ressalvas técnicas anteriores permanecem registradas. Nenhuma alteração de código, banco ou dados nesta etapa, somente registro documental. Não estender este aceite a outras pendências de Faltosos.
