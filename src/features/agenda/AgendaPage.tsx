@@ -1054,6 +1054,7 @@ export function AgendaPage({
   const [savedIndividualPeriods, setSavedIndividualPeriods] = useState<Record<string, number>>({})
   const [pendingIndividualReturn, setPendingIndividualReturn] = useState<string | null>(null)
   const [continuityResult, setContinuityResult] = useState<{status?: string; interval_days?: number; appointment_id?: string; appointment_date?: string} | null>(null)
+  const continuitySlotRequest = useRef(0)
   const [continuityDate, setContinuityDate] = useState('')
   const [continuitySlots, setContinuitySlots] = useState<readonly AvailableAppointmentSlot[]>([])
   const [continuitySlot, setContinuitySlot] = useState('')
@@ -1181,6 +1182,13 @@ export function AgendaPage({
   const isPsychology2Test = isProfessional && accessContext.is_homologation_account && accessContext.homologation_context?.enabled === true && accessContext.professional_id === 'dc47611e-9612-4240-a6c0-111d22c27ad3'
   const [testAdminSwitching, setTestAdminSwitching] = useState(false)
   const isScheillaFlow = isProfessional && ['32b4efb3-b464-4abc-b810-2c4f2ebb74f4', 'dc47611e-9612-4240-a6c0-111d22c27ad3'].includes(accessContext.professional_id ?? '')
+  const isDaniloFlow = isProfessional && (
+    (!accessContext.is_homologation_account &&
+      accessContext.professional_id === '050e2fc4-f71b-4364-b887-e12c979d5f6f') ||
+    (accessContext.is_homologation_account && accessContext.homologation_context?.enabled === true &&
+      accessContext.professional_id === '8d6cd14a-37fc-4d56-9aa7-71ffada2e3e8')
+  )
+  const hasIndividualContinuity = isScheillaFlow || isDaniloFlow
   const canAccess = roleCodes.some((role) =>
     ['administrador', 'administrativo_operacional', 'coordenador', 'profissional'].includes(role),
   )
@@ -2621,7 +2629,7 @@ export function AgendaPage({
     setPendingIndividualReturn(id)
     setReturnPeriodDialog(true)
     try {
-      const {data,error} = await client.rpc('capo_scheilla_individual_continuity', {p_appointment_id:id,p_interval_days:days ?? null,p_specific_start:specific ?? null,p_request_reschedule:request})
+      const {data,error} = await client.rpc(isDaniloFlow ? 'capo_danilo_individual_continuity' : 'capo_scheilla_individual_continuity', {p_appointment_id:id,p_interval_days:days ?? null,p_specific_start:specific ?? null,p_request_reschedule:request})
       const result = data as {status?: string; interval_days?: number; appointment_id?: string; appointment_date?: string} | null
       if (error || !result) {
         setIndividualFeedback(error?.message ?? 'Retorno não confirmado. Tente novamente.')
@@ -2648,16 +2656,37 @@ export function AgendaPage({
   }
 
   async function loadContinuitySlots(date: string) {
+    const request = ++continuitySlotRequest.current
     setContinuityDate(date)
     setContinuitySlot('')
     setContinuitySlots([])
     if (!date || !accessContext.professional_id) return
     const result = await getRpcService().getAvailableAppointmentSlots(accessContext.professional_id, date)
-    if (result.status === 'success') setContinuitySlots(result.data)
-    else setIndividualFeedback('Não foi possível consultar as vagas desta data.')
+    if (isDaniloFlow && request !== continuitySlotRequest.current) return
+    if (result.status === 'success') {
+      const origin = isDaniloFlow && pendingIndividualReturn
+        ? individualAppointment(pendingIndividualReturn)
+        : undefined
+      const start = origin && ('appointment_date' in origin ? origin.appointment_date : origin.slot_start)
+      const earliest = Math.max(start ? Date.parse(start) : -Infinity,
+        accessContext.is_homologation_account ? -Infinity : Date.now())
+      const available = isDaniloFlow
+        ? result.data.filter(slot => Date.parse(slot.slot_start) > earliest)
+        : result.data
+      setContinuitySlots(available)
+      if (isDaniloFlow && !available.length) setIndividualFeedback('Nenhum horário disponível nesta data.')
+    } else if (isDaniloFlow && result.status === 'empty') {
+      setIndividualFeedback('Nenhum horário disponível nesta data.')
+    } else setIndividualFeedback('Não foi possível consultar as vagas desta data.')
   }
 
   function closeContinuity() {
+    if (isDaniloFlow) {
+      continuitySlotRequest.current++
+      setContinuityDate('')
+      setContinuitySlots([])
+      setContinuitySlot('')
+    }
     setReturnPeriodDialog(false)
     setPendingIndividualReturn(null)
     setContinuityResult(null)
@@ -2758,10 +2787,11 @@ export function AgendaPage({
       setAttendanceOverrides((current) => ({ ...current, [appointmentId]: action }))
       setAttendanceNotes('')
       setAttendanceReason('')
-      const individualSource = isScheillaFlow && action === 'confirmado' ? individualAppointment(appointmentId) : undefined
+      const individualSource = hasIndividualContinuity && action === 'confirmado' ? individualAppointment(appointmentId) : undefined
       const isIndividualFollowup = Boolean(individualSource)
       if (individualSource) {
         setShowScheduleForm(false)
+        if (isDaniloFlow) continuitySlotRequest.current++
         setContinuityResult(null)
         setContinuitySpecific(false)
         setContinuityDate('')
@@ -3411,8 +3441,8 @@ export function AgendaPage({
           <small> Agendar e remarcar abre o contexto administrativo autorizado. Para atendimento, selecione novamente Psicólogo 2 com grupo no menu Perfil.</small>
         </div>}
         {isScheillaFlow && groupContinuityFeedback && <section className="agenda-contract-note" aria-live="polite"><p>{groupContinuityFeedback}</p>{pendingGroupReturn && <button type="button" disabled={busyAppointmentId !== null} onClick={async () => { const id = pendingGroupReturn; setBusyAppointmentId(id); try {await runGroupFollowup(id); await load()} finally {setBusyAppointmentId(null)} }}>Tentar próximo grupo</button>}</section>}
-        {isScheillaFlow && individualFeedback && !returnPeriodDialog && <section className="agenda-contract-note" aria-live="polite">{individualFeedback}</section>}
-        {isScheillaFlow && returnPeriodDialog && pendingIndividualReturn && (
+        {hasIndividualContinuity && individualFeedback && !returnPeriodDialog && <section className="agenda-contract-note" aria-live="polite">{individualFeedback}</section>}
+        {hasIndividualContinuity && returnPeriodDialog && pendingIndividualReturn && (
           <div role="dialog" aria-modal="true" aria-labelledby="scheilla-period-title"
             style={{position:'fixed',inset:0,zIndex:10000,display:'grid',placeItems:'center',background:'rgba(35,40,55,.35)',padding:'1rem'}}>
             <section className="agenda-schedule-form" style={{width:'min(100%, 440px)',maxHeight:'90vh',overflow:'auto',background:'var(--surface, #fff)',borderRadius:'16px',padding:'1.25rem',boxShadow:'0 10px 35px #0003'}}>
@@ -3421,8 +3451,8 @@ export function AgendaPage({
               {continuityResult?.appointment_date && <p><strong>{new Date(continuityResult.appointment_date).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'})}</strong> {continuityResult.interval_days===7?' — Semanal':continuityResult.interval_days===14?' — Quinzenal':''}</p>}
               <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'.75rem'}}>
                 {(continuityResult?.appointment_id && continuityResult.status!=='choose_interval'
-                  ? [{label:'✓ OK',color:'#dcebdd',action:'ok'},{label:'↻ Remarcar',color:'#dce8f5',action:'remarcar'},{label:'⇄ Alterar frequência',color:'#e8e2f3',action:'frequency'},{label:'Encerramento',color:'#f1dce2',action:'close'}]
-                  : [{label:'Semanal',color:'#dcebdd',action:'7'},{label:'Quinzenal',color:'#dce8f5',action:'14'},{label:continuityResult?.appointment_id?'Remarcar':'Data específica',color:'#f6edcd',action:continuityResult?.appointment_id?'remarcar':'specific'},{label:'Encerramento',color:'#f1dce2',action:'close'}]
+                  ? [{label:'✓ OK',color:'#dcebdd',action:'ok'},{label:'↻ Remarcar',color:'#dce8f5',action:'remarcar'},{label:'⇄ Alterar frequência',color:'#e8e2f3',action:'frequency'},{label:isDaniloFlow?'■ Encerramento':'Encerramento',color:'#f1dce2',action:'close'}]
+                  : [{label:isDaniloFlow?'↻ Semanal':'Semanal',color:'#dcebdd',action:'7'},{label:isDaniloFlow?'↻ Quinzenal':'Quinzenal',color:'#dce8f5',action:'14'},{label:isDaniloFlow?'▦ Data específica':continuityResult?.appointment_id?'Remarcar':'Data específica',color:'#f6edcd',action:!isDaniloFlow && continuityResult?.appointment_id?'remarcar':'specific'},{label:isDaniloFlow?'■ Encerramento':'Encerramento',color:'#f1dce2',action:'close'}]
                 ).map(item=><button key={item.action} type="button" disabled={busyAppointmentId!==null}
                   className="agenda-slot-schedule-button" style={{background:item.color,color:'#344650',minHeight:'66px',border:'none',borderRadius:'12px',boxShadow:'0 4px 0 #0002',fontWeight:700}}
                   onClick={async ()=>{
@@ -3430,7 +3460,12 @@ export function AgendaPage({
                     if (!id) return
                     if(item.action==='ok'){closeContinuity();return}
                     if(item.action==='close'){closeContinuity();navigate('/encerramentos');return}
-                    if(item.action==='specific'){setContinuitySpecific(true);return}
+                    if(item.action==='specific'){
+                      if (isDaniloFlow && continuityResult?.appointment_id) {
+                        setIndividualFeedback('Já existe um retorno. Solicite a remarcação ao Administrativo para escolher outra data.')
+                      } else setContinuitySpecific(true)
+                      return
+                    }
                     setBusyAppointmentId(id)
                     try {
                       if(item.action==='remarcar') await runIndividualFollowup(id,undefined,undefined,true)
@@ -3439,6 +3474,17 @@ export function AgendaPage({
                     } finally {setBusyAppointmentId(null)}
                   }}>{item.label}</button>)}
               </div>
+              {isDaniloFlow && continuityResult?.status === 'choose_interval' && continuityResult.appointment_id && (
+                <button type="button" disabled={busyAppointmentId !== null} onClick={async () => {
+                  const id = pendingIndividualReturn
+                  setBusyAppointmentId(id)
+                  try { await runIndividualFollowup(id, undefined, undefined, true) }
+                  finally { setBusyAppointmentId(null) }
+                }}>Solicitar remarcação ao Administrativo</button>
+              )}
+              {isDaniloFlow && continuityResult?.interval_days && !continuityResult.appointment_date && (
+                <p>Frequência registrada {continuityResult.interval_days === 7 ? 'semanal' : 'quinzenal'}.</p>
+              )}
               {continuitySpecific && <div className="agenda-form-grid">
                 <label>Data do retorno <CapoDateInput value={continuityDate} onChange={event=>void loadContinuitySlots(event.target.value)}/></label>
                 <label>Horário disponível <select value={continuitySlot} onChange={event=>setContinuitySlot(event.target.value)}>
@@ -4390,7 +4436,24 @@ export function AgendaPage({
               ) : undefined}
               attendanceOverrides={attendanceOverrides}
               onAttendance={canRegisterAttendance ? updateAttendance : undefined}
-              onReturn={isProfessional ? (appointment) => { if (isScheillaFlow && individualAppointment(appointment.appointment_id)) { setContinuityResult(null); setContinuitySpecific(false); void runIndividualFollowup(appointment.appointment_id) } else prepareProfessionalReturn(appointment) } : undefined}
+              onReturn={isProfessional ? (appointment) => {
+                const id = appointment.appointment_id
+                if (!hasIndividualContinuity || !individualAppointment(id)) {
+                  prepareProfessionalReturn(appointment)
+                  return
+                }
+                if (isDaniloFlow && busyAppointmentId) return
+                setContinuityResult(null)
+                setContinuitySpecific(false)
+                if (isDaniloFlow) {
+                  continuitySlotRequest.current++
+                  setContinuityDate('')
+                  setContinuitySlots([])
+                  setContinuitySlot('')
+                  setBusyAppointmentId(id)
+                  void runIndividualFollowup(id).then(() => load()).finally(() => setBusyAppointmentId(null))
+                } else void runIndividualFollowup(id)
+              } : undefined}
               onCancel={prepareCancellation}
               onSchedule={
                 isPsychology2Test ? (slot) => void openTestAdministrativeAgenda(slot) : !isProfessional &&

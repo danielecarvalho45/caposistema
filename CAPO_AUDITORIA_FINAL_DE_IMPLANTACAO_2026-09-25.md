@@ -1,4 +1,21 @@
 
+
+## 02/12/2026 — Implementação preparada para revisão — continuidade individual da Fisioterapia
+
+VERDE de implementação recebido para Danilo Flaviano de Paiva e para o perfil existente Homologação — Fisioterapia. Base `5d0514ec35e32e795a0a9eeb7119e3bfebe87145`, backup local `backup/danilo-continuidade-2026-12-02`, branch local `work/danilo-continuidade` e commit funcional `ec7077f`.
+
+A confirmação de presença individual abre o fluxo de frequência ou apresenta o próximo retorno confirmado. A preferência é registrada no acompanhamento da especialidade, por profissional, com valores de 7 ou 14 dias. A data específica usa a disponibilidade oficial e não define frequência. Uma reserva existente é reaproveitada. Alterar a frequência preserva essa reserva. Remarcar usa a solicitação administrativa vinculada à consulta, e OK fecha a janela sem escrita. Falta e encerramento seguem as rotas existentes. A seleção de Arteterapia, grupo e familiar permanece sob as condições originais da Psicologia.
+
+A migração `supabase/migrations/20261202180000_danilo_individual_continuity.sql` adiciona uma tabela privada com privilégios restritos e uma RPC de Fisioterapia com validação de sessão, termo, profissional efetivo, especialidade, ambiente e ciclo ativo. A RPC bloqueia a linha do paciente antes de consultar e registrar o próximo retorno e utiliza a reserva oficial e a proteção de sobreposição já instalada. A reserva é revertida se a duração efetivamente gravada divergir do horário oficial. As RPCs da Sheila e do Psicólogo 2 não são substituídas. A classificação de agendamentos administrativos após retomada permanece no fluxo existente e deve ser conferida no teste operacional.
+
+Conferência física somente leitura no Supabase. Ambos os perfis estão ativos e vinculados à Fisioterapia. A grade de Danilo registrava 60 minutos de segunda a sexta, com vigência até 31/12/2026. No Manuteste, a grade vigente registrava 40 minutos às terças e quintas, além de uma configuração histórica de 30 minutos válida em 30/09/2026. A migração respeita a grade vigente da data, inclusive quando se encerra a vigência cadastrada.
+
+Build de produção aprovado e 15 testes de interface aprovados com respostas simuladas do Supabase. SQL e PL/pgSQL analisados sintaticamente. A suíte completa teve 326 testes aprovados e as mesmas 163 falhas (29 arquivos com falha) da base, que tinha 311 testes aprovados. O typecheck teve os mesmos 53 diagnósticos da base. Pendente no Manuteste, com pacientes fictícios, validar a execução da migração e das permissões, persistência após recarga, concorrência, bloqueios e exceções reais da grade, encerramento e retomada, e recebimento do feedback após aceite e resolução administrativos. A aprovação final cabe à Gestora/Titular. Nenhuma migração foi aplicada, nenhum dado foi alterado e nenhuma publicação foi executada nesta manutenção.
+
+Reversão pelo fluxo autorizado. Reverter o commit funcional e restaurar a versão anterior da interface antes de executar `audit/rollback_danilo_individual_continuity_20261202.sql`. O script remove a RPC e conserva a tabela privada, as preferências, as consultas e as solicitações já registradas. Se a remoção definitiva da tabela for necessária, exportar e conferir os dados antes. Para reativar, reconciliar o histórico de migrações no fluxo do CAPO e executar novamente o SQL aprovado antes de disponibilizar a interface.
+
+---
+
 ## 02/12/2026 — FLUXO ESTRUTURAL — Fisioterapia / Danilo: continuidade individual semanal e quinzenal
 
 **Autorização e status:** Titular solicitou expressamente registrar o desenho apresentado neste chat. Escopo exclusivamente documental. FLUXO PROPOSTO E REGISTRADO — IMPLEMENTAÇÃO PENDENTE DE VERDE ESPECÍFICO. Referência: continuidade individual da Scheilla (Sheila) e do Psicólogo 2 com grupo, registrada em 27/11 e consolidada em 30/11/2026, com aprovação operacional relatada no Manuteste em 30/11. Não presumir teste integral no perfil real da Sheila. Adaptar somente o fluxo individual para Danilo (Fisioterapia) e perfil fictício equivalente de homologação, cuja identidade e configuração deverão ser verificadas antes de implementar. Não incluir grupo, Arteterapia ou familiar cuidador.
