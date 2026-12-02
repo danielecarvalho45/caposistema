@@ -1,4 +1,10 @@
 
+## 02/12/2026 — VERDE — Liberação temporal geral do Manuteste
+
+Titular autorizou correção e implantação pelo ChatGPT. Causa comprovada: RPC update_appointment_attendance_for_interface limita exceção futura ao UUID do Psicólogo 2; RPC de familiar não possui exceção. Remover dependência de identidade fixa, permitir atendimento antecipado exclusivamente em contexto ativo de homologação, profissional fictício ativo e paciente fictício, preservando permissões e isolamento existentes. Verificar familiar cuidador, demais perfis e frontend; não alterar regras da produção, grade, bloqueios de disponibilidade, recorrência, dados ou outras funcionalidades. Backup backup/manuteste-temporal-geral-2026-12-02; versionar SQL original e alteração. Homologação pendente.
+
+---
+
 ## 02/12/2026 — REGRA PERMANENTE — Protocolo integrado ChatGPT/Codex para manutenção e construção do CAPO
 
 **Determinação expressa da Titular:** este protocolo é obrigatório nos chats de continuidade e nas sessões do Codex, tanto para manutenção corretiva/evolutiva quanto para construção de novas funcionalidades do CAPO. Atualiza o protocolo de direcionamento ChatGPT/Codex de 02/12/2026 nos pontos de escolha da ferramenta, autorização e implantação. A Regra Suprema de preservação das funcionalidades homologadas, segurança e isolamento permanece integralmente vigente. O Documento Mestre na MAIN é a fonte oficial de continuidade.
