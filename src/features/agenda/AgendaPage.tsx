@@ -1060,7 +1060,6 @@ export function AgendaPage({
   const [returnPeriodDialog, setReturnPeriodDialog] = useState(false)
   const [individualFeedback, setIndividualFeedback] = useState('')
   const [groupDecision, setGroupDecision] = useState<{ id: string; date: string; source?: AgendaAppointment } | null>(null)
-  const [familyDecision, setFamilyDecision] = useState<Record<string, unknown> | null>(null)
   const [groupContinuityFeedback, setGroupContinuityFeedback] = useState('')
   const [pendingGroupReturn, setPendingGroupReturn] = useState<string | null>(null)
   // Evita que um novo retorno seja confundido com remarcação de consulta ainda ativa.
@@ -2585,14 +2584,14 @@ export function AgendaPage({
     }
   }
 
-  async function runIndividualFollowup(id: string, days?: number, specific?: string, request = false) {
+  async function runIndividualFollowup(id: string, days?: number, specific?: string, request = false, family = false) {
     const client = getSupabaseClient() as unknown as {
       rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: {message?: string} | null }>
     }
     setPendingIndividualReturn(id)
     setReturnPeriodDialog(true)
     try {
-      const {data,error} = await client.rpc(isDaniloFlow ? 'capo_danilo_individual_continuity' : 'capo_scheilla_individual_continuity', {p_appointment_id:id,p_interval_days:days ?? null,p_specific_start:specific ?? null,p_request_reschedule:request})
+      const {data,error} = await client.rpc(family || (isScheillaFlow && familyPsychologyCards.some(item => String(item.appointment_id) === id)) ? 'capo_scheilla_family_continuity' : isDaniloFlow ? 'capo_danilo_individual_continuity' : 'capo_scheilla_individual_continuity', {p_appointment_id:id,p_interval_days:days ?? null,p_specific_start:specific ?? null,p_request_reschedule:request})
       const result = data as {status?: string; interval_days?: number; appointment_id?: string; appointment_date?: string} | null
       if (error || !result) {
         setIndividualFeedback(error?.message ?? 'Retorno não confirmado. Tente novamente.')
@@ -2685,7 +2684,14 @@ export function AgendaPage({
           setAppointmentFeedback(action === 'faltou'
             ? 'Falta familiar registrada. Atendimento permanece vinculado ao familiar.'
             : 'Presença do familiar registrada. Não abrir ficha do paciente de origem.')
-          if (isScheillaFlow && action === 'confirmado') setFamilyDecision({ ...familyAppointment, attendance_status: 'confirmado' })
+          if (isScheillaFlow && action === 'confirmado') {
+            setContinuityResult(null)
+            setContinuitySpecific(false)
+            setContinuityDate('')
+            setContinuitySlots([])
+            setContinuitySlot('')
+            await runIndividualFollowup(appointmentId, undefined, undefined, false, true)
+          }
           await load()
         }
       } catch {
@@ -3407,15 +3413,6 @@ export function AgendaPage({
             </section>
           </div>
         )}
-        {isScheillaFlow && familyDecision && (
-          <div role="dialog" aria-modal="true" aria-label="Continuidade do familiar cuidador" style={{position:'fixed',inset:0,zIndex:10000,display:'grid',placeItems:'center',background:'rgba(35,40,55,.35)',padding:'1rem'}}>
-            <section className="agenda-schedule-form" style={{width:'min(100%, 440px)',maxHeight:'90vh',overflow:'auto',background:'var(--surface, #fff)',borderRadius:'16px',padding:'1.25rem'}}>
-              <h3>Continuidade do atendimento — Familiar/Cuidador</h3>
-              <FamilyPsychologyReturnAction key={String(familyDecision.appointment_id)} family={familyDecision} accessContext={accessContext} notifyAdministrativeOnly onSaved={()=>{void load()}} onFeedback={setAppointmentFeedback}/>
-              <button type="button" onClick={()=>setFamilyDecision(null)}>OK</button>
-            </section>
-          </div>
-        )}
         {hasIndividualContinuity && returnPeriodDialog && pendingIndividualReturn && (
           <div role="dialog" aria-modal="true" aria-labelledby="scheilla-period-title"
             style={{position:'fixed',inset:0,zIndex:10000,display:'grid',placeItems:'center',background:'rgba(35,40,55,.35)',padding:'1rem'}}>
@@ -3433,7 +3430,13 @@ export function AgendaPage({
                     const id=pendingIndividualReturn
                     if (!id) return
                     if(item.action==='ok'){closeContinuity();return}
-                    if(item.action==='close'){closeContinuity();navigate('/encerramentos');return}
+                    if(item.action==='close'){
+                      if (isScheillaFlow && familyPsychologyCards.some(item=>String(item.appointment_id)===id)) {
+                        setIndividualFeedback('Encerramento familiar: encaminhar ao Administrativo pelo fluxo próprio do familiar, sem encerrar o paciente vinculado.')
+                        return
+                      }
+                      closeContinuity();navigate('/encerramentos');return
+                    }
                     if(item.action==='specific'){
                       if (isDaniloFlow && continuityResult?.appointment_id) {
                         setIndividualFeedback('Já existe um retorno. Solicite a remarcação ao Administrativo para escolher outra data.')
@@ -4445,7 +4448,7 @@ export function AgendaPage({
               renderIndividualPeriod={undefined}
               renderFamilyReturnAction={(appointmentId) => {
                 const family = familyPsychologyCards.find((item) => String(item.appointment_id) === appointmentId)
-                if (isScheillaFlow) return family && ['confirmado', 'realizado'].includes(String(family.attendance_status)) ? <button type="button" onClick={() => setFamilyDecision(family)}>Continuidade</button> : null
+                if (isScheillaFlow) return family && ['confirmado', 'realizado'].includes(String(family.attendance_status)) ? <button type="button" disabled={busyAppointmentId!==null} onClick={async()=>{setBusyAppointmentId(appointmentId);setContinuityResult(null);setContinuitySpecific(false);setContinuityDate('');setContinuitySlots([]);setContinuitySlot('');try{await runIndividualFollowup(appointmentId,undefined,undefined,false,true);await load()}finally{setBusyAppointmentId(null)}}}>Continuidade</button> : null
                 return family && (isProfessional || roleCodes.some((code) => ['administrador', 'administrativo_operacional'].includes(code)))
                   ? <FamilyPsychologyReturnAction key={appointmentId} family={family}
                       accessContext={accessContext} onSaved={() => { void load() }}
