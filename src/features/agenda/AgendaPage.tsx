@@ -1050,8 +1050,6 @@ export function AgendaPage({
   const [patientLinkCancelledSourceId, setPatientLinkCancelledSourceId] = useState('')
   const [appointmentNotes, setAppointmentNotes] = useState('')
   const [appointmentFeedback, setAppointmentFeedback] = useState<string | null>(null)
-  const [individualPeriods, setIndividualPeriods] = useState<Record<string, number>>({})
-  const [savedIndividualPeriods, setSavedIndividualPeriods] = useState<Record<string, number>>({})
   const [pendingIndividualReturn, setPendingIndividualReturn] = useState<string | null>(null)
   const [continuityResult, setContinuityResult] = useState<{status?: string; interval_days?: number; appointment_id?: string; appointment_date?: string} | null>(null)
   const continuitySlotRequest = useRef(0)
@@ -1061,7 +1059,8 @@ export function AgendaPage({
   const [continuitySpecific, setContinuitySpecific] = useState(false)
   const [returnPeriodDialog, setReturnPeriodDialog] = useState(false)
   const [individualFeedback, setIndividualFeedback] = useState('')
-  const [groupContinuity, setGroupContinuity] = useState<Record<string, 'grupo' | 'individual' | 'encerramento'>>({})
+  const [groupDecision, setGroupDecision] = useState<{ id: string; date: string; source?: AgendaAppointment } | null>(null)
+  const [familyDecision, setFamilyDecision] = useState<Record<string, unknown> | null>(null)
   const [groupContinuityFeedback, setGroupContinuityFeedback] = useState('')
   const [pendingGroupReturn, setPendingGroupReturn] = useState<string | null>(null)
   // Evita que um novo retorno seja confundido com remarcação de consulta ainda ativa.
@@ -2549,30 +2548,6 @@ export function AgendaPage({
     setBusyAppointmentId(null)
   }
 
-  useEffect(() => {
-    let active = true
-    setSavedIndividualPeriods({})
-    if (!isScheillaFlow || state.status !== 'success') return
-    const ids = state.data.filter(item => item.professional_id === accessContext.professional_id &&
-      ['primeiro_capo','primeiro_especialidade','primeira_consulta','retorno'].includes(String(item.appointment_type).toLowerCase())).map(item => item.appointment_id)
-    const client = getSupabaseClient() as unknown as {
-      rpc: (name: string, args: Record<string, unknown>) => Promise<{data: unknown; error: {message?: string} | null}>
-    }
-    if (ids.length) void Promise.all(Array.from({length: Math.ceil(ids.length/500)}, (_,i) =>
-      client.rpc('capo_scheilla_followup_periods',{p_appointment_ids:ids.slice(i*500,(i+1)*500)})))
-      .then(results => {
-        if (!active) return
-        const values: Record<string, number> = {}
-        for (const result of results) {
-          if (!result.error && result.data && typeof result.data === 'object') {
-            for (const [id,days] of Object.entries(result.data)) if (days === 7 || days === 14) values[id] = days
-          }
-        }
-        setSavedIndividualPeriods(values)
-      }).catch(() => { if (active) setSavedIndividualPeriods({}) })
-    return () => {active = false}
-  }, [isScheillaFlow, state, accessContext.professional_id])
-
   function individualAppointment(id: string) {
     const row = state.status === 'success' ? state.data.find(item => item.appointment_id === id) : undefined
     const slot = scheduleGrid.status === 'success' ? scheduleGrid.data.find(item => item.appointment_id === id) : undefined
@@ -2581,18 +2556,6 @@ export function AgendaPage({
       ['primeiro_capo','primeiro_especialidade','primeira_consulta','retorno'].includes(String(source.appointment_type).toLowerCase()) &&
       !familyPsychologyCards.some(item => String(item.appointment_id) === id) &&
       !psychologyGroupSessions.some(session => session.participants.some(person => person.appointment_id === id)) ? source : undefined
-  }
-
-  function renderIndividualPeriod(id: string) {
-    const appointment = individualAppointment(id)
-    if (!appointment || String(appointment.appointment_type).toLowerCase() !== 'retorno') return null
-    return <span role="group" aria-label="Periodicidade do retorno">
-      {[7,14].map(days => <button key={days} type="button" className="agenda-slot-schedule-button" style={{fontSize:".75rem",padding:".2rem .4rem",fontWeight:(individualPeriods[id] ?? savedIndividualPeriods[id]) === days ? 700 : 400,outline:(individualPeriods[id] ?? savedIndividualPeriods[id]) === days ? "2px solid currentColor" : undefined}}
-        aria-pressed={(individualPeriods[id] ?? savedIndividualPeriods[id]) === days} disabled={busyAppointmentId !== null}
-        onClick={() => setIndividualPeriods(current => ({ ...current, [id]: days }))}>
-        {days === 7 ? 'Semanal' : 'Quinzenal'}
-      </button>)}
-    </span>
   }
 
   function ownArtetherapySession(id: string) {
@@ -2722,6 +2685,7 @@ export function AgendaPage({
           setAppointmentFeedback(action === 'faltou'
             ? 'Falta familiar registrada. Atendimento permanece vinculado ao familiar.'
             : 'Presença do familiar registrada. Não abrir ficha do paciente de origem.')
+          if (isScheillaFlow && action === 'confirmado') setFamilyDecision({ ...familyAppointment, attendance_status: 'confirmado' })
           await load()
         }
       } catch {
@@ -2800,26 +2764,15 @@ export function AgendaPage({
         await runIndividualFollowup(appointmentId)
       }
       const groupSession = isScheillaFlow && action === 'confirmado' ? ownArtetherapySession(appointmentId) : undefined
-      const groupChoice = groupContinuity[appointmentId] ?? 'grupo'
-      if (groupSession && groupChoice === 'grupo') await runGroupFollowup(appointmentId)
+      if (groupSession) {
+        const source = state.status === 'success' ? state.data.find(item => item.appointment_id === appointmentId) : undefined
+        setGroupDecision({ id: appointmentId, date: groupSession.date, source })
+      }
       const reloaded = await load()
       if (reloaded.status === 'error') {
         setAppointmentFeedback('Atendimento registrado, mas a recarga da agenda falhou: ' + reloaded.error.message)
       } else {
         setAppointmentFeedback('Atendimento atualizado. Agenda recarregada do banco.')
-        if (groupSession && groupChoice === 'individual') {
-          const person = groupSession.participants.find(item => item.appointment_id === appointmentId)
-          if (person) {
-            const source = (reloaded.status === 'success' ? reloaded.data.find(item => item.appointment_id === appointmentId) : undefined) ?? (state.status === 'success' ? state.data.find(item => item.appointment_id === appointmentId) : undefined)
-            if (source) prepareProfessionalReturn({...source, attendance_status:'confirmado'})
-            else {
-              setGroupContinuityFeedback('Presença registrada. Abra a agenda individual para agendar o retorno.')
-              if (embeddedHome) navigate('/agenda', {state:{origin:'professional_home_return',appointmentId,slotDate:groupSession.date}})
-            }
-          }
-        } else if (groupSession && groupChoice === 'encerramento') {
-          navigate('/encerramentos')
-        }
         if (action === 'confirmado' && onConfirmed && !isIndividualFollowup && !groupSession) {
           const confirmedAppointment =
             (reloaded.status === 'success'
@@ -3442,6 +3395,27 @@ export function AgendaPage({
         </div>}
         {isScheillaFlow && groupContinuityFeedback && <section className="agenda-contract-note" aria-live="polite"><p>{groupContinuityFeedback}</p>{pendingGroupReturn && <button type="button" disabled={busyAppointmentId !== null} onClick={async () => { const id = pendingGroupReturn; setBusyAppointmentId(id); try {await runGroupFollowup(id); await load()} finally {setBusyAppointmentId(null)} }}>Tentar próximo grupo</button>}</section>}
         {hasIndividualContinuity && individualFeedback && !returnPeriodDialog && <section className="agenda-contract-note" aria-live="polite">{individualFeedback}</section>}
+        {isScheillaFlow && groupDecision && (
+          <div role="dialog" aria-modal="true" aria-label="Continuidade Arteterapia" style={{position:'fixed',inset:0,zIndex:10000,display:'grid',placeItems:'center',background:'rgba(35,40,55,.35)',padding:'1rem'}}>
+            <section className="agenda-schedule-form" style={{width:'min(100%, 440px)',background:'var(--surface, #fff)',borderRadius:'16px',padding:'1.25rem'}}>
+              <h3>Continuidade Arteterapia</h3><p>Presença registrada. Escolha a continuidade do participante.</p>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'.75rem'}}>
+                <button type="button" className="agenda-slot-schedule-button" disabled={busyAppointmentId!==null} onClick={async()=>{const id=groupDecision.id;setBusyAppointmentId(id);try{await runGroupFollowup(id);setGroupDecision(null);await load()}finally{setBusyAppointmentId(null)}}}>Próximo grupo semanal</button>
+                <button type="button" className="agenda-slot-schedule-button" disabled={busyAppointmentId!==null} onClick={()=>{const decision=groupDecision;setGroupDecision(null);const source=(state.status==='success'?state.data.find(item=>item.appointment_id===decision.id):undefined)??decision.source;if(source)prepareProfessionalReturn({...source,attendance_status:'confirmado'});else navigate('/agenda',{state:{origin:'professional_home_return',appointmentId:decision.id,slotDate:decision.date}})}}>Individual</button>
+                <button type="button" className="agenda-slot-schedule-button" disabled={busyAppointmentId!==null} onClick={()=>{setGroupDecision(null);navigate('/encerramentos')}}>Encerramento</button>
+              </div>
+            </section>
+          </div>
+        )}
+        {isScheillaFlow && familyDecision && (
+          <div role="dialog" aria-modal="true" aria-label="Continuidade do familiar cuidador" style={{position:'fixed',inset:0,zIndex:10000,display:'grid',placeItems:'center',background:'rgba(35,40,55,.35)',padding:'1rem'}}>
+            <section className="agenda-schedule-form" style={{width:'min(100%, 440px)',maxHeight:'90vh',overflow:'auto',background:'var(--surface, #fff)',borderRadius:'16px',padding:'1.25rem'}}>
+              <h3>Continuidade do atendimento — Familiar/Cuidador</h3>
+              <FamilyPsychologyReturnAction key={String(familyDecision.appointment_id)} family={familyDecision} accessContext={accessContext} notifyAdministrativeOnly onSaved={()=>{void load()}} onFeedback={setAppointmentFeedback}/>
+              <button type="button" onClick={()=>setFamilyDecision(null)}>OK</button>
+            </section>
+          </div>
+        )}
         {hasIndividualContinuity && returnPeriodDialog && pendingIndividualReturn && (
           <div role="dialog" aria-modal="true" aria-labelledby="scheilla-period-title"
             style={{position:'fixed',inset:0,zIndex:10000,display:'grid',placeItems:'center',background:'rgba(35,40,55,.35)',padding:'1rem'}}>
@@ -4454,7 +4428,7 @@ export function AgendaPage({
                   void runIndividualFollowup(id).then(() => load()).finally(() => setBusyAppointmentId(null))
                 } else void runIndividualFollowup(id)
               } : undefined}
-              onCancel={prepareCancellation}
+              onCancel={isScheillaFlow ? undefined : prepareCancellation}
               onSchedule={
                 isPsychology2Test ? (slot) => void openTestAdministrativeAgenda(slot) : !isProfessional &&
                 roleCodes.some((role) =>
@@ -4468,16 +4442,17 @@ export function AgendaPage({
               previsitContacts={previsitContacts}
               groupSessions={psychologyGroupSessions}
               familyAppointments={familyPsychologyCards}
-              renderIndividualPeriod={isScheillaFlow ? renderIndividualPeriod : undefined}
+              renderIndividualPeriod={undefined}
               renderFamilyReturnAction={(appointmentId) => {
                 const family = familyPsychologyCards.find((item) => String(item.appointment_id) === appointmentId)
+                if (isScheillaFlow) return family && ['confirmado', 'realizado'].includes(String(family.attendance_status)) ? <button type="button" onClick={() => setFamilyDecision(family)}>Continuidade</button> : null
                 return family && (isProfessional || roleCodes.some((code) => ['administrador', 'administrativo_operacional'].includes(code)))
                   ? <FamilyPsychologyReturnAction key={appointmentId} family={family}
                       accessContext={accessContext} onSaved={() => { void load() }}
                       onNotice={setFamilyReturnNotice} onFeedback={setAppointmentFeedback} />
                   : null
               }}
-              renderAdministrativeActions={isPsychology2Test ? (appointmentId) => {
+              renderAdministrativeActions={isScheillaFlow ? undefined : isPsychology2Test ? (appointmentId) => {
                 const appointment = calendarAppointments.find(item => item.appointment_id === appointmentId)
                 return appointment && appointment.attendance_status === 'agendado' && !ownArtetherapySession(appointmentId)
                   ? <button type="button" className="agenda-slot-schedule-button" disabled={testAdminSwitching} onClick={() => void openTestAdministrativeAgenda(undefined,appointment)}>Remarcar</button> : null
@@ -4558,17 +4533,15 @@ export function AgendaPage({
                         <span><strong>{participant.patient_name}</strong> · {participant.attendance_status}</span>
                         {canRegisterAttendance && participant.attendance_status === 'agendado' && (
                           <span className="agenda-home-patient-actions">
-                            {isScheillaFlow && ownArtetherapySession(participant.appointment_id) && <span role="group" aria-label="Continuidade Arteterapia">
-                              {(['grupo','individual','encerramento'] as const).map(mode => <button key={mode} type="button" className="agenda-slot-schedule-button" aria-pressed={(groupContinuity[participant.appointment_id] ?? 'grupo') === mode} disabled={busyAppointmentId !== null} onClick={() => setGroupContinuity(current => ({...current,[participant.appointment_id]:mode}))}>{mode === 'grupo' ? 'Grupo' : mode === 'individual' ? 'Individual' : 'Encerramento'}</button>)}
-                            </span>}
                             <button type="button" className="agenda-attendance-confirm"
                               disabled={busyAppointmentId !== null}
-                              onClick={() => void updateAttendance(participant.appointment_id, 'confirmado')}>Confirmar</button>
+                              onClick={() => void updateAttendance(participant.appointment_id, 'confirmado')}>{isScheillaFlow ? 'Iniciar atendimento' : 'Confirmar'}</button>
                             <button type="button" className="agenda-attendance-absence"
                               disabled={busyAppointmentId !== null}
                               onClick={() => void updateAttendance(participant.appointment_id, 'faltou')}>Falta</button>
                           </span>
                         )}
+                        {isScheillaFlow && ownArtetherapySession(participant.appointment_id) && ['confirmado','realizado'].includes(participant.attendance_status) && <button type="button" disabled={busyAppointmentId!==null} onClick={()=>setGroupDecision({id:participant.appointment_id,date:session.date})}>Continuidade</button>}
                         {canBook && (
                           <div className="agenda-psychology-participant-admin" aria-label={`Ações administrativas de ${participant.patient_name}`}>
                             {['agendado', 'confirmado'].includes(participant.attendance_status) && (
