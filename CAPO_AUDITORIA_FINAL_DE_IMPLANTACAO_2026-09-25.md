@@ -1,4 +1,10 @@
 
+## 04/12/2026 — Operação pontual autorizada — replicação da agenda Scheilla de 27/11 para 04/12
+
+VERDE expresso da Titular para reproduzir os mesmos pacientes e horários exclusivamente em 04/12, incluindo participante que faltou na sessão anterior. Conferência prévia: origem 7 registros (1 individual 09h10, 6 grupo 13h30–17h); destino já tinha o mesmo individual às 09h10 com falta registrada. Preservado integralmente. Grupo vigente, capacidade 8, 6 pacientes reais ativos e não falecidos, ciclos ativos e vínculos de especialidade existentes, sem conflitos de pacientes/profissional/familiar nem bloqueio identificado. Inseridos somente seis registros de grupo com status agendado em transação única, com trava de agenda, verificações de disponibilidade, duplicidade, elegibilidade e quantidade esperada, mantendo triggers e restrições existentes. Operação administrativa direta no banco, sem simular login, sem copiar presença/falta da origem, sem novas funções, sem alteração de grade, periodicidade, histórico, código ou configurações. Conferência posterior: 7 registros na origem, 7 no destino, correspondência de paciente e início/fim em 7/7, 6 novos agendamentos de grupo, 1 falta individual preexistente preservada. Não houve envio de WhatsApp nem confirmação de presença. Causa da ausência de agendamento automático e da dificuldade manual não investigada nesta operação; eventual correção funcional requer diagnóstico e escopo próprio. Aguardando conferência visual da Titular.
+
+---
+
 ## 02/12/2026 — HOMOLOGADAS, ENCERRADAS E CONGELADAS — Fisioterapia e liberação temporal do Manuteste
 
 Titular confirmou expressamente ter realizado teste operacional tanto da alteração de comportamento da agenda implementada pelo Codex quanto da liberação temporal do ambiente de teste implementada pelo ChatGPT, autorizando a homologação de ambas.
