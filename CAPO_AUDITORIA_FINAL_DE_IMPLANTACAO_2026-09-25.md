@@ -1,4 +1,10 @@
 
+## 04/12/2026 — VERDE — Sequência de atendimento da Scheilla e Psicólogo 2
+
+Titular autorizou adequação cirúrgica da interface profissional para individual, familiar cuidador e Arteterapia: antes da presença, somente Iniciar atendimento e Falta; após presença, abrir continuidade da modalidade. Preservar recorrência semanal individual/grupo, alternativas de grupo, retorno familiar, solicitações e permissões administrativas, demais perfis inclusive Danilo, registros históricos e isolamento. Diagnóstico: AgendaPage expõe seletor de frequência e escolhas de grupo antes da presença, retorno familiar inline após confirmação e cancelamento genérico; ações administrativas da imagem correspondem ao contexto administrativo e não devem ser retiradas desse contexto. ChatGPT executor, backup backup/scheilla-sequencia-atendimento-2026-12-04. Alteração frontend delimitada, sem modificar RPCs ou dados; homologação pendente.
+
+---
+
 ## 04/12/2026 — Complemento da replicação pontual Scheilla — familiares cuidadores
 
 Por determinação expressa da Titular, incluir também os dois atendimentos de familiar cuidador de 27/11, inclusive horário já transcorrido, exclusivamente em 04/12. Origem e destino cruzados em family_psychology_appointments; horários 08h10–09h10 e 10h30–11h30, fila scheduled, vínculos existentes, sem retorno ativo já vinculado, sem impedimento por psicólogo do paciente vinculado, sem bloqueio ou exceção identificados. Inserção administrativa direta e transacional de dois retornos, com referência return_from_id à origem, status agendado, autoria administrativa atribuída à conta da Titular que autorizou a operação (sem simulação de login), nota de lançamento técnico e triggers preservados. A operação excepcional não utiliza a RPC normal de retorno, que veda horário passado e exige presença anterior; não altera essa regra nem registra presença ou falta. Sem alterar fila, histórico anterior, grade, código ou regras gerais. Não houve envio de avisos. Conferir agenda visualmente; total esperado 9 registros, incluindo 7 já conferidos no lançamento anterior. A causa da dificuldade manual e ausência de recorrência permanece fora do escopo.
