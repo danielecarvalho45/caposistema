@@ -2592,7 +2592,7 @@ export function AgendaPage({
     setReturnPeriodDialog(true)
     try {
       const {data,error} = await client.rpc(family || (isScheillaFlow && familyPsychologyCards.some(item => String(item.appointment_id) === id)) ? 'capo_scheilla_family_continuity' : isDaniloFlow ? 'capo_danilo_individual_continuity' : 'capo_scheilla_individual_continuity', {p_appointment_id:id,p_interval_days:days ?? null,p_specific_start:specific ?? null,p_request_reschedule:request})
-      const result = data as {status?: string; interval_days?: number; appointment_id?: string; appointment_date?: string} | null
+      const result = data as {status?: string; interval_days?: number; appointment_id?: string; appointment_date?: string; target?: string} | null
       if (error || !result) {
         setIndividualFeedback(error?.message ?? 'Retorno não confirmado. Tente novamente.')
         return
@@ -2606,6 +2606,10 @@ export function AgendaPage({
         setIndividualFeedback('Escolha a programação do acompanhamento.')
       } else if (result.status === 'unavailable') {
         setIndividualFeedback('Horário indisponível. Escolha uma data específica.')
+      } else if (result.status === 'existing_mismatch') {
+        setContinuitySpecific(false)
+        const expected = result.target ? new Date(result.target).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'}) : 'mesmo dia da semana e horário'
+        setIndividualFeedback('Atenção: consulta existente fora da periodicidade. Retorno previsto: ' + expected + '. A consulta existente foi preservada. Utilize Remarcar para regularizar com o Administrativo.')
       } else if (result.status === 'scheduled' || result.status === 'existing') {
         setContinuitySpecific(false)
         setIndividualFeedback(result.status === 'scheduled' ? 'Próximo retorno agendado.' : 'Retorno já programado.')
