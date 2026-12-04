@@ -1,4 +1,10 @@
 
+## 04/12/2026 — Execução: continuidade familiar Scheilla
+
+Migração scheilla_family_continuity_20261204 aplicada; SQL audit/scheilla_family_continuity_20261204.sql. Preferência privada por fila de acompanhamento familiar e profissional, 7/14 dias, sem acesso direto dos clientes; RPC exclusiva Scheilla/Psicólogo 2, presença confirmada, contexto e vínculo verificados, retorno existente reaproveitado, grade oficial e RPC familiar original reutilizadas. Frontend d8d14a894003753607b830fd16ea1dcf5e2b6c53 reutiliza modal individual para familiar. Build/publicação anterior 9f408f8 comprovados pelo log Cloudflare da Titular (14:39:56 UTC). Limitações: remarcação familiar no Manuteste bloqueada até validar roteamento isolado; produção emite aviso administrativo, ainda não solicitação completa com aceite; encerramento familiar apresenta orientação, sem encerrar paciente vinculado, ainda precisa integrar fluxo próprio. Não declarar conclusão integral ou homologação. Novo build, deploy e testes operacionais pendentes de evidência. Nenhum agendamento real modificado nesta etapa.
+
+---
+
 ## 04/12/2026 — VERDE — Sequência de atendimento da Scheilla e Psicólogo 2
 
 Titular autorizou adequação cirúrgica da interface profissional para individual, familiar cuidador e Arteterapia: antes da presença, somente Iniciar atendimento e Falta; após presença, abrir continuidade da modalidade. Preservar recorrência semanal individual/grupo, alternativas de grupo, retorno familiar, solicitações e permissões administrativas, demais perfis inclusive Danilo, registros históricos e isolamento. Diagnóstico: AgendaPage expõe seletor de frequência e escolhas de grupo antes da presença, retorno familiar inline após confirmação e cancelamento genérico; ações administrativas da imagem correspondem ao contexto administrativo e não devem ser retiradas desse contexto. ChatGPT executor, backup backup/scheilla-sequencia-atendimento-2026-12-04. Alteração frontend delimitada, sem modificar RPCs ou dados; homologação pendente.
