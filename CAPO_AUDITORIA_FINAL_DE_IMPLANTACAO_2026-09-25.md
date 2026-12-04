@@ -1,3 +1,8 @@
+## 04/12/2026 — VERDE — continuidade Scheilla: preservar dia e horário
+
+Manuteste TESTE-CAPO-0007: presença 04/12 08h10, semanal registrado; consulta 15/12 08h00 preexistente por remarcação manual de 30/11. Não foi criada pela recorrência. Titular reafirma que semanal/quinzenal exige exatamente +7/+14 dias, mesmo horário; somente alteração expressa permite outra data. Escopo: reconhecer divergência na reserva existente, informar data esperada e registrada, preservar reserva e encaminhar alteração pelo fluxo existente, sem duplicar, apagar ou mudar silenciosamente. Abrange Scheilla e Psicólogo 2, individual e continuidade familiar já integrada; proteger demais perfis, grupo, cadastro, histórico e isolamento. Backup backup/scheilla-dia-hora-2026-12-04. VERDE recebido. Testar retorno existente compatível/incompatível, escolha semanal/quinzenal, indisponibilidade e remarcação; não movimentar dados reais. Risco baixo na mudança de resposta, homologação pendente.
+
+---
 
 ## 04/12/2026 — Execução: continuidade familiar Scheilla
 
