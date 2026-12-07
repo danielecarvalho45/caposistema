@@ -5,7 +5,6 @@ declare const __CAPO_BUILD_VERSION__: string
 
 const CHECK_INTERVAL_MS = 60_000
 const IDLE_FOR_AUTO_RELOAD_MS = 120_000
-const NOTICE_AUTO_MINIMIZE_MS = 5_000
 
 export function isSafeCapoAutoReload(input: {
   path: string
@@ -79,7 +78,7 @@ export function CapoAutomaticVersionUpdate() {
       if (busy || updating.current || document.visibilityState !== 'visible' || !navigator.onLine) return
       busy = true
       try {
-        const response = await fetch('/capo-version.json', { cache: 'no-store' })
+        const response = await fetch(`/capo-version.json?check=${Date.now()}`, { cache: 'no-store' })
         if (!response.ok) return
         const data: unknown = await response.json()
         if (data && typeof data === 'object' && 'version' in data
@@ -112,13 +111,8 @@ export function CapoAutomaticVersionUpdate() {
     }
   }, [reloadIfSafe])
 
-  // A minimização afeta somente a apresentação, nunca a política de recarga segura.
-  // Executar este efeito antes do retorno condicional mantém a ordem dos hooks.
-  useEffect(() => {
-    if (!newVersion) return
-    const timer = window.setTimeout(() => setNoticeMinimized(true), NOTICE_AUTO_MINIMIZE_MS)
-    return () => window.clearTimeout(timer)
-  }, [newVersion])
+  // O aviso permanece visível até o usuário optar por minimizar ou atualizar.
+  // A recarga automática segura continua restrita à Home ociosa.
 
   if (!newVersion) return null
 
