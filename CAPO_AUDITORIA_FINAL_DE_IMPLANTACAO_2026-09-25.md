@@ -1,3 +1,17 @@
+## 07/12/2026 — 🟡 TESTE FUNCIONAL EM SUSPENSO — comunicação interna: recado em equipe
+
+**Decisão da responsável:** deixar a validação funcional da conversa em grupo **pendente até o próximo envio real de um recado à equipe**, sem criar mensagens de teste, sem exigir teste imediato e sem declarar homologação antecipada.
+
+**Escopo esperado:** quando um recado for destinado a mais de um usuário, todos os destinatários e o remetente devem visualizar **uma única conversa compartilhada** com todas as respostas, identificação do autor, ordem cronológica, avisos e leitura individual. Os acessos de usuários não participantes devem permanecer negados. Mensagens individuais, demandas administrativas e conversas históricas não podem sofrer regressão.
+
+**Estado técnico nesta data:** alteração de conversa em grupo preparada na branch `fix/comunicacao-interna-grupos-20261207`, PR [#28](https://github.com/danielecarvalho45/caposistema/pull/28), **ainda não integrada à main, não aplicada ao Supabase de produção e não implantada**. Workflow de build do PR falhou sem causa confirmada pelos logs disponíveis; não é possível validar o comportamento de grupo na aplicação online neste estado. A implantação depende de validação técnica anterior à verificação operacional.
+
+**Gatilho futuro de validação:** após integração segura e publicação da funcionalidade, aproveitar o **próximo recado real enviado a múltiplos profissionais** para verificar se as respostas dos participantes permanecem no mesmo fio, com autoria e notificações corretas. Registrar evidências e resultado somente após observação; se a implantação ainda não tiver ocorrido, manter pendente e não atribuir à versão atual o comportamento novo.
+
+**Status:** 🟡 pendência deliberadamente suspensa; nenhuma alteração adicional de código, banco, mensagens ou publicação por este registro. Não reabrir o teste antes do recado em equipe, salvo defeito ou risco comprovado.
+
+---
+
 
 
 ### 07/12/2026 — Manutenção cirúrgica — bloqueio de agenda da psicóloga Jaqueline em 21/12/2026
