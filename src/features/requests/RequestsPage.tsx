@@ -232,7 +232,7 @@ export function RequestsPage({
 
   async function act(action: string) {
     if (!selected || busy) return
-    const needsText = action !== 'start'
+    const needsText = action !== 'start' && action !== 'complete'
     if (needsText && response.trim().length < 5) {
       setResponseRequired(true)
       setFeedback(
@@ -257,7 +257,7 @@ export function RequestsPage({
       } else {
         setResponse('')
         setCounterReference('')
-        setFeedback('Solicitação atualizada e registrada no histórico.')
+        setFeedback(action === 'complete' ? 'Solicitação concluída. O solicitante será notificado e a conclusão foi registrada no histórico.' : 'Solicitação atualizada e registrada no histórico.')
       }
     } else {
       setFeedback(
@@ -579,7 +579,7 @@ export function RequestsPage({
               {open && (canManage || isRequester) && (
                 <div className="request-actions">
                   <label>
-                    Providência, feedback ou justificativa
+                    {canManage ? 'Providência, feedback ou justificativa (opcional para concluir)' : 'Providência, feedback ou justificativa'}
                     <textarea
                       value={response}
                       onChange={(event) => {
@@ -594,7 +594,7 @@ export function RequestsPage({
                   <p id="request-response-hint" role={responseRequired ? 'alert' : undefined}>
                     {responseRequired && response.trim().length < 5
                       ? 'Informe pelo menos 5 caracteres para executar a ação.'
-                      : 'Para concluir, devolver, recusar, registrar ou cancelar, informe uma providência ou justificativa (mínimo 5 caracteres).'}
+                      : 'Para concluir, o texto é opcional. Para registrar providência, devolver, recusar, complementar ou cancelar, informe o motivo ou providência (mínimo 5 caracteres).'}
                   </p>
                   {canManage && (
                     <label>
