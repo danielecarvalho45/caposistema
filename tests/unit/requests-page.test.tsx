@@ -217,6 +217,38 @@ describe('RequestsPage', () => {
     expect(screen.queryByRole('button', { name: 'Aceitar / iniciar' })).not.toBeInTheDocument()
   })
 
+  it('permite concluir sem justificativa, mantendo o histórico e a notificação do fluxo', async () => {
+    const user = userEvent.setup()
+    const gestorContext: AccessContext = {
+      ...professionalContext,
+      professional_id: null,
+      roles: [{ code: 'administrador', name: 'Administrador' }],
+      primary_context: {
+        ...professionalContext.primary_context, code: 'administrador', name: 'Administrador',
+      },
+    }
+    const pending = {
+      request_id: 'request-completion', patient_id: null, patient_name: null,
+      patient_number: null, cms: null, requesting_professional_id: 'professional-id',
+      requesting_professional_name: 'Profissional solicitante',
+      subject: 'Providência concluída', description: 'Solicitação operacional em execução.',
+      status: 'in_progress', administrative_response: null, counter_reference: null,
+      created_at: '2026-12-07T12:00:00Z', updated_at: '2026-12-07T12:00:00Z',
+      completed_at: null, cancelled_at: null, total_count: 1,
+    }
+    const service = requestService({ status: 'success', data: [pending] })
+    service.updateAdministrativeRequest.mockResolvedValue({
+      status: 'success', data: { request_id: 'request-completion', status: 'completed' },
+    })
+    renderWithRouter(<RequestsPage accessContext={gestorContext} service={service} />)
+    await user.click(await screen.findByText('Providência concluída'))
+    await user.click(screen.getByRole('button', { name: 'Concluir' }))
+    expect(service.updateAdministrativeRequest).toHaveBeenCalledWith(
+      'request-completion', 'complete', null, null,
+    )
+    expect(await screen.findByRole('status')).toHaveTextContent('Solicitação concluída')
+  })
+
   it('encaminha Recusar ao backend como refuse e só confirma após recarga', async () => {
     const user = userEvent.setup()
     const gestorContext: AccessContext = {
@@ -252,7 +284,7 @@ describe('RequestsPage', () => {
     renderWithRouter(<RequestsPage accessContext={gestorContext} service={service} />)
     await screen.findByText('Bloqueio de agenda — Afastamento aprovado')
     await user.click(screen.getByText('Bloqueio de agenda — Afastamento aprovado'))
-    await user.type(screen.getByLabelText('Providência, feedback ou justificativa'), 'Não autorizado pelo Titular.')
+    await user.type(screen.getByLabelText(/Providência, feedback ou justificativa/), 'Não autorizado pelo Titular.')
     await user.click(screen.getByRole('button', { name: 'Recusar' }))
 
     expect(service.updateAdministrativeRequest).toHaveBeenCalledWith(
