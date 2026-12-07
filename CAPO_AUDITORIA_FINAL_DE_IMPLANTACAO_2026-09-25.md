@@ -1,3 +1,17 @@
+## 07/12/2026 — 🟡 Solicitações administrativas: conclusão sem justificativa obrigatória
+
+**Relato operacional:** ao tentar concluir uma solicitação administrativa, a interface exigia texto de providência ou justificativa com pelo menos cinco caracteres, mesmo quando não havia motivo adicional a informar. **Regra solicitada:** registrar os passos realizados quando existirem e permitir a conclusão sem justificativa inventada; manter comunicação de andamento e conclusão ao solicitante.
+
+**Diagnóstico físico:** a interface `src/features/requests/RequestsPage.tsx` exigia texto em todas as ações exceto iniciar; a RPC `public.update_administrative_request_for_interface` também aplicava comprimento mínimo a `complete`. Os campos `administrative_requests.administrative_response` e `administrative_request_events.detail` aceitam NULL. O trigger `notify_admin_request` já notifica o solicitante quando a situação passa a `in_progress`, `completed` ou quando uma providência é registrada conforme sua condição; não foi alterado.
+
+**Correção pontual efetuada:** interface alterada para não exigir texto ao clicar em **Concluir**, com instrução de preenchimento opcional e mensagem de confirmação; teste automatizado adicionado. A migração versionada `supabase/migrations/20261207211500_complete_administrative_request_without_justification.sql` substituiu somente a definição da RPC vigente, excluindo `complete` da lista de ações que exigem justificativa e persistindo NULL ao concluir sem texto. **Registro de providência, devolução, reenvio, recusa e cancelamento continuam exigindo mínimo de cinco caracteres.** Autorizações, máquina de estados, histórico de eventos, notificações, RLS e demais módulos não foram alterados.
+
+**Evidência:** migração Supabase `complete_administrative_request_without_justification_20261207` retornou sucesso; leitura posterior da definição física confirmou `complete` fora da exigência textual, conclusão mantida, histórico e permissões `EXECUTE` de `authenticated` preservados e `anon` sem execução. Commits da main: `ded3b5de4ed4d5cf303df809463a89a42469b7df` (tela), `9509c3fa3fb2d536e722b3d6514d6b7503763194` (teste), `414e3e48893254f33e3a4e64ef7d3365f8085722` (migração).
+
+**Pendência:** build automatizado no GitHub retornou falha, sem diagnóstico comprovado; não declarar build verde, teste de interface real ou publicação Cloudflare confirmada. Homologação operacional de conclusão sem texto fica pendente da publicação/uso real. **Status: 🟡 backend corrigido e conferido; frontend commitado na main, publicação e teste funcional pendentes.** Não criar solicitação fictícia em produção para forçar teste.
+
+---
+
 ## 07/12/2026 — 🟡 TESTE FUNCIONAL EM SUSPENSO — comunicação interna: recado em equipe
 
 **Decisão da responsável:** deixar a validação funcional da conversa em grupo **pendente até o próximo envio real de um recado à equipe**, sem criar mensagens de teste, sem exigir teste imediato e sem declarar homologação antecipada.
