@@ -1,4 +1,4 @@
-## 07/12/2026 — 🟡 Solicitações administrativas: conclusão sem justificativa obrigatória
+## 07/12/2026 — 🟢 HOMOLOGAÇÃO PELA TITULAR — Solicitações administrativas: conclusão sem justificativa obrigatória
 
 **Relato operacional:** ao tentar concluir uma solicitação administrativa, a interface exigia texto de providência ou justificativa com pelo menos cinco caracteres, mesmo quando não havia motivo adicional a informar. **Regra solicitada:** registrar os passos realizados quando existirem e permitir a conclusão sem justificativa inventada; manter comunicação de andamento e conclusão ao solicitante.
 
@@ -8,7 +8,7 @@
 
 **Evidência:** migração Supabase `complete_administrative_request_without_justification_20261207` retornou sucesso; leitura posterior da definição física confirmou `complete` fora da exigência textual, conclusão mantida, histórico e permissões `EXECUTE` de `authenticated` preservados e `anon` sem execução. Commits da main: `ded3b5de4ed4d5cf303df809463a89a42469b7df` (tela), `9509c3fa3fb2d536e722b3d6514d6b7503763194` (teste), `414e3e48893254f33e3a4e64ef7d3365f8085722` (migração).
 
-**Pendência:** build automatizado no GitHub retornou falha, sem diagnóstico comprovado; não declarar build verde, teste de interface real ou publicação Cloudflare confirmada. Homologação operacional de conclusão sem texto fica pendente da publicação/uso real. **Status: 🟡 backend corrigido e conferido; frontend commitado na main, publicação e teste funcional pendentes.** Não criar solicitação fictícia em produção para forçar teste.
+**Homologação expressa da Titular (07/12/2026):** após apresentação dos resultados da manutenção, a responsável determinou **“pode fechar homologado”**. **Encerrar administrativamente esta ocorrência de correção como APROVADA/HOMOLOGADA PELA TITULAR**, sem reabrir o escopo de regra de negócio ou solicitar novo aceite. A aprovação da Titular não é evidência de execução de teste funcional fim a fim. **Ressalva técnica preservada:** build automatizado do GitHub registrou falha sem causa diagnosticada, e não houve comprovação de publicação Cloudflare ou teste da interface publicada; esses itens permanecem como pendências técnicas independentes de implantação/observação, sem invalidar a decisão formal de homologação. Supabase corrigido e verificado, frontend e teste commitados na main; nenhum dado fictício será criado para testes. **Status: 🟢 homologado pela Titular e ocorrência funcional encerrada; 🟡 confirmação técnica do build e publicação pendente separadamente.**
 
 ---
 
