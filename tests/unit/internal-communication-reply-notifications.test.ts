@@ -70,6 +70,26 @@ describe('Notificação bidirecional de respostas da Comunicação Interna', () 
     expect(hasIncomingCommunication(thread({ unread: false }), admin)).toBe(false)
   })
 
+  it('recado de grupo notifica todos os participantes, mantendo a mesma conversa', () => {
+    const group = thread({
+      recipient_ids: ['professional-1', 'professional-2'],
+      messages: [{ author_id: admin, created_at: stamp }],
+    })
+    expect(hasIncomingCommunication(group, 'professional-1')).toBe(true)
+    expect(hasIncomingCommunication(group, 'professional-2')).toBe(true)
+    expect(isCommunicationInReceived(group, 'professional-1')).toBe(true)
+    expect(isCommunicationInReceived(group, 'professional-2')).toBe(true)
+    expect(hasIncomingCommunication(group, 'outsider')).toBe(false)
+
+    const replied = { ...group, messages: [
+      { author_id: admin, created_at: stamp },
+      { author_id: 'professional-2', created_at: '2026-11-19T12:10:00.000Z' },
+    ] }
+    expect(hasIncomingCommunication(replied, admin)).toBe(true)
+    expect(hasIncomingCommunication(replied, 'professional-1')).toBe(true)
+    expect(hasIncomingCommunication(replied, 'professional-2')).toBe(false)
+  })
+
   it('não mostra conversa de outro par de usuários', () => {
     const value = thread()
     expect(hasIncomingCommunication(value, 'outra-conta')).toBe(false)
