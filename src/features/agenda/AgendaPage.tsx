@@ -1109,6 +1109,9 @@ export function AgendaPage({
   const [reschedulableResult, setReschedulableResult] = useState<{ key: string; rows: readonly ReschedulableAppointment[] } | null>(null)
   const [selectedReschedulableId, setSelectedReschedulableId] = useState('')
   const [rescheduleReason, setRescheduleReason] = useState('')
+  const [groupBlockTargetDate, setGroupBlockTargetDate] = useState(() => capoTodayIso())
+  const [groupBlockBusy, setGroupBlockBusy] = useState(false)
+  const [groupBlockFeedback, setGroupBlockFeedback] = useState<string | null>(null)
   const [rescheduleOrigin, setRescheduleOrigin] = useState('')
   const [rescheduleNotes, setRescheduleNotes] = useState('')
   const [rescheduleTargetDate, setRescheduleTargetDate] = useState(() => capoTodayIso())
@@ -2244,6 +2247,25 @@ export function AgendaPage({
     return () => { active = false }
   }, [embeddedHome, isProfessional, accessContext.professional_id, location.state, loadAgenda, navigate])
 
+  async function rescheduleGroupBlockedAppointment() {
+    const source = navigationState
+    const appointmentId = typeof source?.appointmentId === 'string' ? source.appointmentId : ''
+    if (isProfessional || source?.origin !== 'agenda_block_remanejamento' ||
+        source.groupParticipant !== true || !appointmentId || groupBlockBusy) return
+    setGroupBlockBusy(true)
+    setGroupBlockFeedback(null)
+    const result = await getRpcService().reschedulePsychologyGroupParticipant(
+      appointmentId, groupBlockTargetDate, 'Bloqueio de agenda',
+    )
+    if (result.status === 'success') {
+      setGroupBlockFeedback('Participante remanejado na agenda oficial. Confira a comunicação ao paciente e retorne à solicitação para atualizar as pendências.')
+      await load()
+    } else {
+      setGroupBlockFeedback(result.status === 'error' ? result.error.message : 'Não foi possível confirmar o remanejamento do grupo.')
+    }
+    setGroupBlockBusy(false)
+  }
+
   async function rescheduleAppointment() {
     if (isProfessional) {
       setAppointmentFeedback('Remarcações de consultas pertencem ao fluxo Administrativo.')
@@ -3081,6 +3103,35 @@ export function AgendaPage({
       return
     }
 
+    if (origin === 'agenda_block_remanejamento' && stateValue?.groupParticipant === true) {
+      if (requestedProfessionalId) setSelectedProfessionalId(requestedProfessionalId)
+      if (requestedSlotDate) {
+        setConsultationStartDate(requestedSlotDate)
+        setConsultationEndDate(requestedSlotDate)
+        setAnchorDate(requestedSlotDate)
+      }
+      setShowScheduleForm(false)
+      setShowRescheduleForm(false)
+      return
+    }
+
+    if (origin === 'agenda_block_remanejamento' && patientId &&
+        requestedAppointmentId && requestedProfessionalId) {
+      setShowScheduleForm(false)
+      setShowRescheduleForm(true)
+      setMovementKind('remanejamento')
+      setAppointmentPatientId(patientId)
+      setAppointmentPatientQuery(patientName)
+      setSelectedProfessionalId(requestedProfessionalId)
+      setSelectedReschedulableId(requestedAppointmentId)
+      setRescheduleOrigin('alteracao_agenda')
+      setRescheduleReason('Bloqueio de agenda')
+      setSelectedRescheduleSlotStart('')
+      setRescheduleTargetDate(capoTodayIso())
+      setAppointmentFeedback('Remanejamento pelo CAPO / Bloqueio de agenda. Escolha um horário disponível para o mesmo profissional.')
+      return
+    }
+
     if (!patientId) return
 
     if (origin === 'no_show_reschedule') {
@@ -3910,6 +3961,23 @@ export function AgendaPage({
           </section>
         )}
 
+        {!isProfessional && navigationState?.origin === 'agenda_block_remanejamento' &&
+          navigationState.groupParticipant === true && (
+          <section className="agenda-schedule-form" aria-label="Remanejamento de participante do grupo">
+            <h3>Remanejamento pelo CAPO / Bloqueio de agenda — Grupo de Psicologia</h3>
+            <p>Escolha outra data do grupo. A confirmação depende da existência de sessão válida e vaga disponível no banco.</p>
+            <label>Nova data do grupo
+              <CapoDateInput value={groupBlockTargetDate}
+                onChange={(date) => setGroupBlockTargetDate(date)} />
+            </label>
+            <button type="button" onClick={() => void rescheduleGroupBlockedAppointment()}
+              disabled={groupBlockBusy || !groupBlockTargetDate}>
+              {groupBlockBusy ? 'Remanejando…' : 'Remanejar participante'}
+            </button>
+            {groupBlockFeedback && <p role="status">{groupBlockFeedback}</p>}
+          </section>
+        )}
+
         {showRescheduleForm && !isProfessional && (
           <section ref={reschedulePanelRef} className="agenda-schedule-form" aria-labelledby="reschedule-title">
             <div className="agenda-section-heading">
@@ -3921,7 +3989,7 @@ export function AgendaPage({
             <div className="agenda-form-grid">
               <label>
                 Tipo de movimentação *
-                <select value={movementKind} disabled={rescheduleOrigin === 'faltoso'} onChange={(event) => {
+                <select value={movementKind} disabled={rescheduleOrigin === 'faltoso' || navigationState?.origin === 'agenda_block_remanejamento'} onChange={(event) => {
                   const choice = event.target.value as typeof movementKind
                   if (choice === 'retorno') {
                     const original = visibleAppointments.find((item) => item.appointment_id === validReschedulableId)
@@ -3997,6 +4065,18 @@ export function AgendaPage({
                 {movementKind === 'remanejamento' ? 'Aplicar remanejamento' : 'Aplicar remarcação'}
               </button>
             </div>
+          </section>
+        )}
+
+        {!isProfessional && navigationState?.returnRequestId &&
+          typeof navigationState.returnRequestId === 'string' && (
+          <section className="agenda-schedule-form" aria-label="Voltar à solicitação de remanejamento">
+            <button type="button" onClick={() => navigate('/solicitacoes', {
+              state: {
+                requestId: navigationState.returnRequestId,
+                requestStatus: navigationState.returnRequestStatus,
+              },
+            })}>Voltar à solicitação e atualizar pendências</button>
           </section>
         )}
 
