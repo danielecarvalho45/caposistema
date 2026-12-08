@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import type { AccessContext } from '../../types/access'
 import {
   getRpcService,
@@ -17,7 +17,25 @@ type Service = Pick<
   | 'updateAdministrativeRequest'
   | 'getFamilyPsychologyRequestContext'
   | 'addFamilyToWaitingList'
->
+> & {
+  getAgendaRemanejamentoRequest?: ReturnType<typeof getRpcService>['getAgendaRemanejamentoRequest']
+}
+
+type RemanejamentoItem = {
+  appointment_id: string
+  kind: 'individual' | 'grupo' | 'familiar'
+  patient_id: string | null
+  professional_id: string
+  name: string
+  original_start: string
+  original_end: string
+  resolved: boolean
+}
+type RemanejamentoDetail = {
+  is_agenda_remanejamento_request: boolean
+  items: RemanejamentoItem[]
+  blocks: { block_id: string; date: string; start_time: string; end_time: string; type: string; reason: string | null }[]
+}
 
 type Props = Readonly<{
   accessContext: AccessContext
@@ -75,6 +93,7 @@ export function RequestsPage({
   initialContextId = null,
 }: Props) {
   const location = useLocation()
+  const navigate = useNavigate()
   const [view, setView] = useState('recebidas')
   const [status, setStatus] = useState<string>('pending')
   const [items, setItems] = useState<readonly AdministrativeRequest[]>([])
@@ -93,6 +112,9 @@ export function RequestsPage({
   const [newDescription, setNewDescription] = useState('')
   const [newPatientId, setNewPatientId] = useState<string | null>(null)
   const [newPatientName, setNewPatientName] = useState('')
+  const [remanejamento, setRemanejamento] = useState<RemanejamentoDetail | null>(null)
+  const [remanejamentoLoading, setRemanejamentoLoading] = useState(false)
+  const [remanejamentoError, setRemanejamentoError] = useState<string | null>(null)
   const [familyRequestContext, setFamilyRequestContext] =
     useState<Record<string, unknown> | null>(null)
   const [familyPriority, setFamilyPriority] = useState(3)
@@ -187,6 +209,39 @@ export function RequestsPage({
       active = false
     }
   }, [authorized, service, status])
+  const loadRemanejamento = useCallback(async (requestId: string) => {
+    if (!service.getAgendaRemanejamentoRequest) {
+      setRemanejamento(null)
+      return
+    }
+    setRemanejamentoLoading(true)
+    setRemanejamentoError(null)
+    const result = await service.getAgendaRemanejamentoRequest(requestId)
+    if (result.status === 'success' && result.data &&
+      typeof result.data === 'object' && !Array.isArray(result.data)) {
+      const data = result.data as Record<string, unknown>
+      setRemanejamento(data.is_agenda_remanejamento_request === true
+        ? data as RemanejamentoDetail : null)
+    } else {
+      setRemanejamento(null)
+      if (result.status === 'error') setRemanejamentoError(result.error.message)
+    }
+    setRemanejamentoLoading(false)
+  }, [service])
+
+  useEffect(() => {
+    if (!authorized || !selectedId || !canManage) {
+      setRemanejamento(null)
+      return
+    }
+    let active = true
+    // A leitura é revalidada por perfil e ambiente também no Supabase.
+    void (async () => {
+      if (active) await loadRemanejamento(selectedId)
+    })()
+    return () => { active = false }
+  }, [authorized, canManage, selectedId, loadRemanejamento])
+
   useEffect(() => {
     if (!authorized || !selectedId) {
       setFamilyRequestContext(null)
@@ -252,6 +307,7 @@ export function RequestsPage({
       const updatedId = selected.request_id
       const list = await loadItems()
       const history = await loadEvents(updatedId)
+      if (canManage) await loadRemanejamento(updatedId)
       if (list.status === 'error' || history.status === 'error') {
         setFeedback('A atualização foi confirmada, mas a consulta atualizada falhou.')
       } else {
@@ -523,6 +579,54 @@ export function RequestsPage({
                 <h4>Descrição</h4>
                 <p>{selected.description}</p>
               </section>
+              {remanejamentoLoading && <p role="status">Consultando remanejamentos vinculados…</p>}
+              {remanejamentoError && <p role="alert">{remanejamentoError}</p>}
+              {remanejamento?.is_agenda_remanejamento_request && (
+                <section className="request-description" aria-label="Remanejamento de consultas por bloqueio">
+                  <h4>Consultas atingidas pelo bloqueio</h4>
+                  <p>O bloqueio permanece ativo. As consultas originais não foram canceladas automaticamente.</p>
+                  <p>
+                    {remanejamento.items.filter((item) => item.resolved).length} de {remanejamento.items.length} consultas resolvidas.
+                  </p>
+                  {remanejamento.blocks.map((block) => (
+                    <p key={block.block_id}>
+                      {block.date.split('-').reverse().join('/')} · {block.start_time.slice(0,5)}–{block.end_time.slice(0,5)} · {block.type}
+                    </p>
+                  ))}
+                  {remanejamento.items.map((item) => (
+                    <div key={item.appointment_id} className="request-remanejamento-item"
+                      style={{ borderLeft: item.resolved ? '4px solid #2b8654' : '4px solid #c82935', padding: '0.65rem', marginBottom: '0.5rem' }}>
+                      <strong>{item.name}</strong>
+                      <p>{item.kind === 'familiar' ? 'Familiar/cuidador' : item.kind === 'grupo' ? 'Grupo de Psicologia' : 'Consulta individual'} · {dateTime(item.original_start)}</p>
+                      <p style={{ color: item.resolved ? '#236b42' : '#ab1e2d' }}>
+                        {item.resolved ? 'Resolvida' : 'Aguardando remanejamento'}
+                      </p>
+                      {!item.resolved && canManage && (
+                        <button type="button" onClick={() => {
+                          navigate('/agenda', {
+                            state: {
+                              origin: item.kind === 'familiar'
+                                ? 'home_family_reschedule_appointment'
+                                : 'agenda_block_remanejamento',
+                              appointmentId: item.appointment_id,
+                              patientId: item.patient_id,
+                              patientName: item.name,
+                              professionalId: item.professional_id,
+                              slotDate: item.original_start.slice(0,10),
+                              returnRequestId: selected.request_id,
+                              groupParticipant: item.kind === 'grupo',
+                            },
+                          })
+                        }}>Remanejar</button>
+                      )}
+                    </div>
+                  ))}
+                  <button type="button" onClick={() => void loadRemanejamento(selected.request_id)}
+                    disabled={remanejamentoLoading}>Atualizar situação pelo banco</button>
+                  {remanejamento.items.some((item) => !item.resolved) &&
+                    <p role="status">Concluir ficará bloqueado no banco até que todas as consultas estejam resolvidas.</p>}
+                </section>
+              )}
               {familyRequestContext && (
                 <section className="request-description" aria-labelledby="family-psychology-request-title">
                   <h4 id="family-psychology-request-title">Organização da Psicologia do familiar</h4>
