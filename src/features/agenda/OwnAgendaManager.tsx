@@ -945,7 +945,7 @@ export function OwnAgendaManager({
       }
       const count = numberValue(response.created_count)
       resetForm()
-      setFeedback(`${count} alteração(ões) registrada(s) somente nos dias e horários vigentes do profissional. Dias sem atendimento foram ignorados.`)
+      setFeedback(`${count} alteração(ões) registrada(s) somente nos dias e horários vigentes do profissional. Dias sem atendimento foram ignorados.${stringValue(response.remanejamento_request_id) ? ' Bloqueio imediato confirmado; solicitação de remanejamento enviada ao Administrativo Operacional. As consultas originais permanecem aguardando providência.' : ''}`)
       const refreshed = await rpc.getAgendaConfiguration(professionalId)
       setConfiguration(refreshed)
     } catch (error) {
