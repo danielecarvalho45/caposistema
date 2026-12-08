@@ -629,7 +629,9 @@ export function RequestsPage({
                               patientId: item.patient_id,
                               patientName: item.name,
                               professionalId: item.professional_id,
-                              slotDate: item.original_start.slice(0,10),
+                              slotDate: new Intl.DateTimeFormat('sv-SE', {
+                                timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
+                              }).format(new Date(item.original_start)),
                               originalStart: item.original_start,
                               returnRequestId: selected.request_id,
                               returnRequestStatus: selected.status,
