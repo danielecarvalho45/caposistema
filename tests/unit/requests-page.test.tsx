@@ -249,6 +249,43 @@ describe('RequestsPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Solicitação concluída')
   })
 
+  it('mostra os remanejamentos reais da solicitação e impede conclusão prematura', async () => {
+    const user = userEvent.setup()
+    const gestorContext: AccessContext = {
+      ...professionalContext,
+      professional_id: null,
+      roles: [{ code: 'administrador', name: 'Administrador' }],
+      primary_context: { ...professionalContext.primary_context, code: 'administrador', name: 'Administrador' },
+    }
+    const request = {
+      request_id: 'request-block', patient_id: null, patient_name: null, patient_number: null, cms: null,
+      requesting_professional_id: 'professional-id', requesting_professional_name: 'Profissional autorizado',
+      subject: 'Remanejamento de agenda', description: 'Bloqueio de agenda com consulta atingida.',
+      status: 'pending', administrative_response: null, counter_reference: null,
+      created_at: '2026-12-08T12:00:00Z', updated_at: '2026-12-08T12:00:00Z',
+      completed_at: null, cancelled_at: null, total_count: 1,
+    }
+    const service = Object.assign(requestService({ status: 'success', data: [request] }), {
+      getAgendaRemanejamentoRequest: vi.fn().mockResolvedValue({
+        status: 'success',
+        data: {
+          is_agenda_remanejamento_request: true,
+          blocks: [{ block_id: 'block-id', date: '2027-01-11', start_time: '08:00:00', end_time: '09:00:00', type: 'bloqueio', reason: 'Reunião' }],
+          items: [{ appointment_id: 'appointment-id', kind: 'individual', patient_id: 'patient-id',
+            name: 'Paciente autorizado', professional_id: 'professional-id',
+            original_start: '2027-01-11T11:00:00Z', original_end: '2027-01-11T12:00:00Z',
+            resolved: false }],
+        },
+      }),
+    })
+    renderWithRouter(<RequestsPage accessContext={gestorContext} service={service} />)
+    await user.click(await screen.findByText('Remanejamento de agenda'))
+    expect(await screen.findByText('Aguardando remanejamento')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Remanejar' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Concluir' })).toBeDisabled()
+    expect(service.getAgendaRemanejamentoRequest).toHaveBeenCalledWith('request-block')
+  })
+
   it('encaminha Recusar ao backend como refuse e só confirma após recarga', async () => {
     const user = userEvent.setup()
     const gestorContext: AccessContext = {
