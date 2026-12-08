@@ -3027,6 +3027,19 @@ export function createRpcService(transport: RpcTransport) {
         },
         parse: parsePrescriptionRenewalMutation,
       }),
+    getAgendaRemanejamentoPending: (
+      startDate: string, endDate: string, professionalId: string | null = null,
+    ) =>
+      execute({
+        transport,
+        operation: 'get_agenda_remanejamento_pending_for_interface',
+        args: {
+          p_start_date: startDate,
+          p_end_date: endDate,
+          p_professional_id: professionalId,
+        },
+        parse: (value) => value,
+      }),
     getAgendaRemanejamentoRequest: (requestId: string) =>
       execute({
         transport,
