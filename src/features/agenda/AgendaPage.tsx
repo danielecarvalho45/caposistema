@@ -2342,8 +2342,32 @@ export function AgendaPage({
     const result = await getRpcService().reschedulePsychologyGroupParticipant(
       appointmentId, groupBlockTargetDate, 'Bloqueio de agenda',
     )
-    if (result.status === 'success') {
-      setGroupBlockFeedback('Participante remanejado na agenda oficial. Confira a comunicação ao paciente e retorne à solicitação para atualizar as pendências.')
+    if (result.status === 'success' && result.data.success) {
+      const newAppointmentId = result.data.new_appointment_id
+      const placeResult = newAppointmentId ? await getRpcService().getAppointmentCareLocation(newAppointmentId) : null
+      const place = placeResult?.status === 'success' && placeResult.data &&
+        typeof placeResult.data === 'object' && !Array.isArray(placeResult.data)
+        ? placeResult.data as Record<string, unknown> : null
+      const careLocation = typeof place?.care_location === 'string' ? place.care_location.trim() : ''
+      const professionalId = typeof source?.professionalId === 'string' ? source.professionalId : ''
+      const professionalName = catalogRows.find((row) => row.professional_id === professionalId)?.professional_name || ''
+      const patientId = typeof source?.patientId === 'string' ? source.patientId : ''
+      const patientName = typeof source?.patientName === 'string' ? source.patientName : ''
+      const oldStart = typeof source?.originalStart === 'string' ? source.originalStart : ''
+      if (newAppointmentId && patientId && patientName && oldStart && professionalName) {
+        setLastRescheduledContact({
+          patientId,
+          appointmentId: newAppointmentId,
+          kind: 'remanejamento',
+          contact: {
+            patientName, oldStart, newStart: result.data.new_appointment_start,
+            professionalName, specialtyName: 'Psicologia', careLocation,
+          },
+        })
+      }
+      setGroupBlockFeedback(newAppointmentId && careLocation && patientId && professionalName && oldStart
+        ? 'Participante remanejado. Confira e envie manualmente o aviso pelo WhatsApp antes de voltar à solicitação.'
+        : 'Participante remanejado. O aviso está pendente de dados completos; consulte a ficha autorizada antes de contatar o paciente.')
       setPendingRemanejamentoRevision((current) => current + 1)
       await load()
     } else {
@@ -2566,6 +2590,7 @@ export function AgendaPage({
       setFamilyRescheduleId('')
       setFamilyRescheduleSlots([])
       setFamilyRescheduleStart('')
+      setPendingRemanejamentoRevision((current) => current + 1)
       await load()
     } else if (result.status === 'error') setAppointmentFeedback(result.error.message)
     setFamilyRescheduleBusy(false)
@@ -4575,6 +4600,7 @@ export function AgendaPage({
                     patientName: item.patient_name,
                     professionalId: item.professional_id,
                     slotDate: item.slot_date,
+                    originalStart: item.original_start,
                     groupParticipant: item.kind === 'grupo',
                     returnRequestId: item.request_id,
                   } }) : undefined}
