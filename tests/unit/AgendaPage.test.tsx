@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AgendaPage } from '../../src/features/agenda/AgendaPage'
+import { AgendaPage, HomeScheduleGrid } from '../../src/features/agenda/AgendaPage'
 import type { AccessContext } from '../../src/types/access'
 import type { AgendaAppointment } from '../../src/lib/supabase/rpc'
 
@@ -78,6 +78,42 @@ describe('AgendaPage', () => {
   afterEach(() => {
     cleanup()
     vi.useRealTimers()
+  })
+
+  it('exibe consulta original pendente de remanejamento em vermelho mesmo sem slots livres', () => {
+    const affected = {
+      request_id: 'request-id', appointment_id: 'appointment-id', professional_id: 'professional-id',
+      professional_name: 'Profissional autorizado', patient_id: 'patient-id',
+      patient_name: 'Paciente autorizado', kind: 'individual' as const,
+      slot_date: '2027-01-11', original_start: '2027-01-11T11:00:00Z',
+      original_end: '2027-01-11T12:00:00Z',
+    }
+    const onRemanejar = vi.fn()
+    renderWithRouter(
+      <HomeScheduleGrid slots={[]} appointments={[]} startDate="2027-01-11"
+        endDate="2027-01-11" view="day" pendingRemanejamentos={[affected]}
+        onRemanejarPending={onRemanejar} />,
+    )
+    expect(screen.getByText('Aguardando remanejamento')).toBeVisible()
+    const row = screen.getByText('Aguardando remanejamento').closest('tr')
+    expect(row).toHaveClass('agenda-remanejamento-pendente')
+    expect(screen.getByRole('button', { name: 'Remanejar' })).toBeEnabled()
+  })
+
+  it('inclui na visão mensal a data bloqueada com remanejamento pendente', () => {
+    renderWithRouter(
+      <HomeScheduleGrid slots={[]} appointments={[]} startDate="2027-01-01"
+        endDate="2027-01-31" view="month" pendingRemanejamentos={[{
+          request_id: 'request-id', appointment_id: 'appointment-id',
+          professional_id: 'professional-id', professional_name: 'Profissional autorizado',
+          patient_id: 'patient-id', patient_name: 'Paciente autorizado',
+          kind: 'individual', slot_date: '2027-01-11',
+          original_start: '2027-01-11T11:00:00Z', original_end: '2027-01-11T12:00:00Z',
+        }]} />,
+    )
+    expect(screen.getByText('Aguardando remanejamento')).toBeVisible()
+    expect(screen.getByText('Paciente autorizado')).toBeVisible()
+    expect(screen.queryByText('Nenhum dia de atendimento configurado neste período.')).not.toBeInTheDocument()
   })
 
   it('não exibe bloqueio na Minha Agenda da Assistência Social: bloqueio fica na configuração', async () => {
