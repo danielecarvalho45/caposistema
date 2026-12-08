@@ -3027,6 +3027,13 @@ export function createRpcService(transport: RpcTransport) {
         },
         parse: parsePrescriptionRenewalMutation,
       }),
+    getAgendaRemanejamentoRequest: (requestId: string) =>
+      execute({
+        transport,
+        operation: 'get_agenda_remanejamento_request_for_interface',
+        args: { p_request_id: requestId },
+        parse: (value) => value,
+      }),
     getAdministrativeRequestEvents: (
       requestId: string,
       limit = 100,
