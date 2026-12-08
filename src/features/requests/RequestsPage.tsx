@@ -180,6 +180,23 @@ export function RequestsPage({
       location.state && typeof location.state === 'object'
         ? location.state as Record<string, unknown>
         : null
+    const targetRequestId = typeof stateValue?.requestId === 'string' ? stateValue.requestId : ''
+    if (!targetRequestId) return
+    if (stateValue?.requestStatus === 'in_progress') {
+      setStatus('in_progress')
+      setView('atendimento')
+    } else {
+      setStatus('pending')
+      setView('recebidas')
+    }
+    setSelectedId(targetRequestId)
+  }, [location.state])
+
+  useEffect(() => {
+    const stateValue =
+      location.state && typeof location.state === 'object'
+        ? location.state as Record<string, unknown>
+        : null
     const patientId =
       typeof stateValue?.patientId === 'string' ? stateValue.patientId : ''
     const patientName =
@@ -614,6 +631,7 @@ export function RequestsPage({
                               professionalId: item.professional_id,
                               slotDate: item.original_start.slice(0,10),
                               returnRequestId: selected.request_id,
+                              returnRequestStatus: selected.status,
                               groupParticipant: item.kind === 'grupo',
                             },
                           })
