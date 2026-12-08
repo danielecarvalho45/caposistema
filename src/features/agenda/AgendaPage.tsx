@@ -71,6 +71,19 @@ function ProfessionalMonthlyCalendar() {
   )
 }
 
+type PendingAgendaRemanejamento = Readonly<{
+  request_id: string
+  appointment_id: string
+  professional_id: string
+  professional_name: string
+  patient_id: string | null
+  patient_name: string
+  kind: 'individual' | 'grupo' | 'familiar'
+  slot_date: string
+  original_start: string
+  original_end: string
+}>
+
 type MonthlyAgendaTarget = { date: string; professionalId?: string; appointmentId?: string; groupId?: string; visitId?: string }
 type OpenMonthlyAgenda = (target: MonthlyAgendaTarget) => void
 
@@ -440,6 +453,8 @@ export function HomeScheduleGrid({
   attendanceOverrides,
   groupSessions,
   familyAppointments,
+  pendingRemanejamentos = [],
+  onRemanejarPending,
   homeVisits = [],
   renderVisitActions,
   renderAdministrativeActions,
@@ -463,6 +478,8 @@ export function HomeScheduleGrid({
   attendanceOverrides?: Readonly<Record<string, string>>
   groupSessions?: readonly PsychologyGroupSession[]
   familyAppointments?: readonly Record<string, unknown>[]
+  pendingRemanejamentos?: readonly PendingAgendaRemanejamento[]
+  onRemanejarPending?: (item: PendingAgendaRemanejamento) => void
   homeVisits?: readonly HomeVisitBlock[]
   renderVisitActions?: (visit: HomeVisitBlock) => ReactNode
   showProfessional?: boolean
@@ -481,6 +498,7 @@ export function HomeScheduleGrid({
     ...slots.map((slot) => slot.slot_date),
     ...homeVisits.map((visit) => visit.date),
     ...(groupSessions ?? []).map((session) => session.date),
+    ...pendingRemanejamentos.map((item) => item.slot_date),
   ])
   const days = view === 'month'
     ? periodDays.filter((day) => monthlyDates.has(day))
@@ -504,7 +522,7 @@ export function HomeScheduleGrid({
     return <p className="agenda-schedule-no-hours">Nenhum dia de atendimento configurado neste período.</p>
   }
 
-  if (slots.length === 0 && homeVisits.length === 0 && view === 'day') {
+  if (slots.length === 0 && homeVisits.length === 0 && pendingRemanejamentos.length === 0 && view === 'day') {
     return <p className="agenda-schedule-no-hours">Nenhum horário configurado neste período.</p>
   }
 
@@ -642,6 +660,20 @@ export function HomeScheduleGrid({
                 </tr>
               )
             })}
+            {pendingRemanejamentos.filter((item) => item.slot_date === days[0]).map((item) => (
+              <tr key={`pending:${item.request_id}:${item.appointment_id}`}
+                className="agenda-remanejamento-pendente">
+                <td data-label="Horário">{slotClock(item.original_start)}–{slotClock(item.original_end)}</td>
+                {showProfessional && <td data-label="Profissional">{item.professional_name}</td>}
+                <td data-label="Paciente"><strong>{item.patient_name}</strong></td>
+                <td data-label="Especialidades">—</td>
+                <td data-label="Tipo">{item.kind === 'familiar' ? 'Familiar/cuidador' : item.kind === 'grupo' ? 'Grupo de Psicologia' : 'Consulta individual'}</td>
+                <td data-label="Situação"><strong>Aguardando remanejamento</strong></td>
+                <td data-label="Ações">{onRemanejarPending && (
+                  <button type="button" onClick={() => onRemanejarPending(item)}>Remanejar</button>
+                )}</td>
+              </tr>
+            ))}
             {homeVisits.filter((visit) => visit.date === days[0]).map((visit) => (
               <tr key={`home-visit:${visit.block_id}`} className="agenda-home-visit-row" data-month-visit={visit.block_id}>
                 <td data-label="Horário">{visit.start_time.slice(0, 5)}–{visit.end_time.slice(0, 5)}</td>
@@ -679,6 +711,17 @@ export function HomeScheduleGrid({
           for (const visit of homeVisits.filter((item) => item.date === day)) {
             const time = visit.start_time.slice(0, 5)
             entries.push({ time, key: 'visit:' + visit.block_id, node: <MonthlyAgendaLine time={time} name={'Visita domiciliar · ' + visit.patients.length} onOpen={onOpenMonthly ? () => onOpenMonthly({ date: day, visitId: visit.block_id }) : undefined} /> })
+          }
+          for (const item of pendingRemanejamentos.filter((entry) => entry.slot_date === day)) {
+            entries.push({
+              time: slotClock(item.original_start),
+              key: 'pending:' + item.request_id + ':' + item.appointment_id,
+              node: <div className="agenda-remanejamento-pendente">
+                <strong>{item.patient_name}</strong>
+                <small> Aguardando remanejamento</small>
+                {onRemanejarPending && <button type="button" onClick={() => onRemanejarPending(item)}>Remanejar</button>}
+              </div>,
+            })
           }
           for (const slot of ordinarySlots.filter((item) => item.slot_date === day && item.slot_status !== 'livre')) {
             if (dayGroups.some((group) => group.professional_id === slot.professional_id && Date.parse(group.start) === Date.parse(slot.slot_start) && Date.parse(group.end) === Date.parse(slot.slot_end))) continue
@@ -719,7 +762,15 @@ export function HomeScheduleGrid({
           <article className="agenda-schedule-day" key={day}>
             <h3>{dateFormatter.format(localDate(day))}</h3>
             <div className="agenda-schedule-slots">
-                {daySlots.length === 0 && !homeVisits.some((visit) => visit.date === day) && <small className="agenda-schedule-no-hours">Sem horários</small>}
+                {daySlots.length === 0 && !homeVisits.some((visit) => visit.date === day) && !pendingRemanejamentos.some((item) => item.slot_date === day) && <small className="agenda-schedule-no-hours">Sem horários</small>}
+                {pendingRemanejamentos.filter((item) => item.slot_date === day).map((item) => (
+                  <div className="agenda-remanejamento-pendente"
+                    key={`pending:${item.request_id}:${item.appointment_id}`}>
+                    <strong>{slotClock(item.original_start)} · {item.patient_name}</strong>
+                    <small> Aguardando remanejamento</small>
+                    {onRemanejarPending && <button type="button" onClick={() => onRemanejarPending(item)}>Remanejar</button>}
+                  </div>
+                ))}
                 {homeVisits.filter((visit) => visit.date === day).map((visit) => (
                   <HomeVisitCalendarCard key={visit.block_id} visit={visit} actions={renderVisitActions?.(visit)} />
                 ))}
