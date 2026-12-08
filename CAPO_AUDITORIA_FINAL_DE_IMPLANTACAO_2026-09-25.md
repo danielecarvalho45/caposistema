@@ -1,3 +1,9 @@
+## 08/12/2026 — 🟢 HOMOLOGAÇÃO PELA TITULAR — Regra transversal de bloqueios operacionais e intervalos
+
+A Titular determinou expressamente “homologa e registra” após a implementação no Supabase oficial e a apresentação do pós-check da regra transversal de bloqueios. **Ocorrência funcional homologada pela Titular e encerrada administrativamente.** Mantida a regra única para todos os profissionais: café e alimentação não impedem bloqueios operacionais totais/parciais, reuniões, atividades ou relatórios; preservar consultas, grupos, visitas domiciliares, intervalos permanentes, permissões e remanejamento obrigatório quando houver consultas afetadas. Referências: migration agenda_unify_operational_blocks_and_intervals_20261208, commit 356e6d727154e1d22fffb82319fc152ca7561d4e e registro de auditoria b1d8840ed2cc3aa3db60e4b6b3f7eb6a172881e4. A homologação expressa não constitui evidência de teste autenticado de gravação: esse teste não foi executado pelo agente, permanecendo como observação técnica independente, sem reabrir a homologação concedida. Não modificar novamente o fluxo sem ocorrência concreta e autorização. Nenhum bloqueio de reunião criado pelo agente nesta homologação.
+
+---
+
 ## 08/12/2026 — VERDE — Regra transversal de bloqueios operacionais e intervalos de rotina
 
 **Autorização:** Titular solicitou revisar todos os profissionais e unificar a regra, após relatos de impedimento no bloqueio de reunião do Ilton em 18/12 e de bloqueio na agenda da Scheilla. Intervalos de café/alimentação não constituem conflito com bloqueios operacionais totais ou parciais. Preservar consultas, grupos, grades permanentes e conflitos reais.
