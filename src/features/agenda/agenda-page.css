@@ -2171,3 +2171,29 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* Remanejamento pendente: destacar consulta original sem liberar a faixa bloqueada. */
+.agenda-remanejamento-pendente {
+  border-left: 4px solid #b42336;
+  background: #fff1f2;
+  color: #8a1527;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.35rem;
+  margin-bottom: 0.4rem;
+}
+.agenda-remanejamento-pendente strong,
+.agenda-remanejamento-pendente small { color: #8a1527; }
+.agenda-remanejamento-pendente button {
+  background: #fff;
+  color: #8a1527;
+  border: 1px solid #c56875;
+  border-radius: 0.35rem;
+  cursor: pointer;
+  margin-left: 0.4rem;
+  padding: 0.35rem 0.55rem;
+}
+@media (prefers-color-scheme: dark) {
+  .agenda-remanejamento-pendente { background: #421c24; color: #ffb8c1; }
+  .agenda-remanejamento-pendente strong,
+  .agenda-remanejamento-pendente small { color: #ffb8c1; }
+}
