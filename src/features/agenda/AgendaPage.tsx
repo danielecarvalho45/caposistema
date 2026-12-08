@@ -1179,6 +1179,10 @@ export function AgendaPage({
     useState<AsyncState<readonly AgendaAppointment[]>>(loadingState)
   const [scheduleGrid, setScheduleGrid] =
     useState<AsyncState<readonly AgendaScheduleSlot[]>>(loadingState)
+  const [pendingRemanejamentos, setPendingRemanejamentos] =
+    useState<readonly PendingAgendaRemanejamento[]>([])
+  const [pendingRemanejamentoError, setPendingRemanejamentoError] = useState('')
+  const [pendingRemanejamentoRevision, setPendingRemanejamentoRevision] = useState(0)
   const [unreadNotifications, setUnreadNotifications] = useState<number | null>(null)
   const [attendanceOverrides, setAttendanceOverrides] = useState<Readonly<Record<string, string>>>({})
   const [previsitContacts, setPrevisitContacts] = useState<Readonly<Record<string, { result: string; recorded_at: string }>>>({})
@@ -1247,6 +1251,36 @@ export function AgendaPage({
   const professionalId = isProfessional
     ? accessContext.professional_id
     : selectedProfessionalId || null
+  useEffect(() => {
+    if (!canAccess) {
+      setPendingRemanejamentos([])
+      return
+    }
+    let active = true
+    void getRpcService().getAgendaRemanejamentoPending(startDate, endDate, professionalId)
+      .then((result) => {
+        if (!active) return
+        if (result.status === 'success' && Array.isArray(result.data)) {
+          setPendingRemanejamentos(result.data.filter((item): item is PendingAgendaRemanejamento =>
+            !!item && typeof item === 'object' && !Array.isArray(item) &&
+            typeof (item as Record<string, unknown>).appointment_id === 'string',
+          ))
+          setPendingRemanejamentoError('')
+        } else if (result.status === 'error') {
+          setPendingRemanejamentoError(result.error.message)
+          setPendingRemanejamentos([])
+        } else {
+          setPendingRemanejamentoError('')
+          setPendingRemanejamentos([])
+        }
+      }).catch(() => {
+        if (!active) return
+        setPendingRemanejamentoError('Não foi possível consultar as pendências de remanejamento.')
+        setPendingRemanejamentos([])
+      })
+    return () => { active = false }
+  }, [canAccess, startDate, endDate, professionalId, pendingRemanejamentoRevision])
+
   // Ações abertas pela Home devem chegar ao formulário, não apenas à página Agenda.
   // A navegação nunca grava ou cancela um atendimento sem confirmação do operador.
   useEffect(() => {
@@ -2310,6 +2344,7 @@ export function AgendaPage({
     )
     if (result.status === 'success') {
       setGroupBlockFeedback('Participante remanejado na agenda oficial. Confira a comunicação ao paciente e retorne à solicitação para atualizar as pendências.')
+      setPendingRemanejamentoRevision((current) => current + 1)
       await load()
     } else {
       setGroupBlockFeedback(result.status === 'error' ? result.error.message : 'Não foi possível confirmar o remanejamento do grupo.')
@@ -2379,6 +2414,7 @@ export function AgendaPage({
           : 'Movimentação registrada. O aviso de alteração está pendente: confirme o endereço do novo atendimento e tente preparar a mensagem novamente.'
         : 'Movimentação registrada, mas não foi possível recuperar os dados da consulta anterior para o aviso. Consulte o histórico antes de contatar o paciente.')
       setShowRescheduleForm(false)
+      setPendingRemanejamentoRevision((current) => current + 1)
       setSelectedReschedulableId('')
       setRescheduleReason('')
       setRescheduleOrigin('')
@@ -4518,6 +4554,7 @@ export function AgendaPage({
           {canReadHomeVisits && homeVisitResult?.key === homeVisitKey && homeVisitResult.error && (
             <p role="alert">Não foi possível consultar a programação de visitas domiciliares: {homeVisitResult.error}</p>
           )}
+          {pendingRemanejamentoError && <p role="alert">{pendingRemanejamentoError}</p>}
           {scheduleGrid.status === 'loading' && <p>Carregando horários cadastrados…</p>}
           {scheduleGrid.status === 'error' && (
             <p className="assistential-error" role="alert">
@@ -4527,6 +4564,20 @@ export function AgendaPage({
           {(scheduleGrid.status === 'empty' || scheduleGrid.status === 'success') && (
             <HomeScheduleGrid
               slots={scheduleGrid.status === 'success' ? scheduleGrid.data : []}
+              pendingRemanejamentos={pendingRemanejamentos}
+              onRemanejarPending={!isProfessional && roleCodes.some((role) =>
+                ['administrador', 'administrativo_operacional'].includes(role))
+                ? (item) => navigate('/agenda', { state: {
+                    origin: item.kind === 'familiar'
+                      ? 'home_family_reschedule_appointment' : 'agenda_block_remanejamento',
+                    appointmentId: item.appointment_id,
+                    patientId: item.patient_id,
+                    patientName: item.patient_name,
+                    professionalId: item.professional_id,
+                    slotDate: item.slot_date,
+                    groupParticipant: item.kind === 'grupo',
+                    returnRequestId: item.request_id,
+                  } }) : undefined}
               startDate={startDate}
               endDate={endDate}
               view={view}
