@@ -750,6 +750,8 @@ export function RequestsPage({
                         <button
                           disabled={busy}
                           onClick={() => void act('complete')}
+                          disabled={busy || Boolean(remanejamento?.is_agenda_remanejamento_request &&
+                            remanejamento.items.some((item) => !item.resolved))}
                         >
                           Concluir
                         </button>
