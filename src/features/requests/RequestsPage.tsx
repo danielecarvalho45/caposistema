@@ -630,6 +630,7 @@ export function RequestsPage({
                               patientName: item.name,
                               professionalId: item.professional_id,
                               slotDate: item.original_start.slice(0,10),
+                              originalStart: item.original_start,
                               returnRequestId: selected.request_id,
                               returnRequestStatus: selected.status,
                               groupParticipant: item.kind === 'grupo',
