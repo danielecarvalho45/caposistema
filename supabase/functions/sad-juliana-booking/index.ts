@@ -45,26 +45,54 @@ Deno.serve(async (request: Request) => {
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(start))) {
     return respond({ error: "Preencha nome, CMS e horário válidos." }, 400, origin);
   }
-  if (action !== "slots" && action !== "book") {
+  const actions = ["slots", "book", "status", "cancel", "reschedule"];
+  if (!actions.includes(String(action))) {
     return respond({ error: "Operação não suportada." }, 400, origin);
+  }
+  const receipt = typeof input.receipt === "string" ? input.receipt : "";
+  const cms = typeof input.cms === "string" ? input.cms : "";
+  if (["status", "cancel", "reschedule"].includes(String(action)) &&
+      (!/^[a-f0-9]{48}$/.test(receipt) || !/^[0-9]{5,20}$/.test(cms))) {
+    return respond({ error: "Informe o código do comprovante e o CMS." }, 400, origin);
+  }
+  if (action === "reschedule" &&
+      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}/.test(start)) {
+    return respond({ error: "Selecione um horário válido em outra segunda-feira." }, 400, origin);
   }
   const db = createClient(SUPABASE_URL, SERVICE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   try {
-    const rpc = action === "slots" ? "sad_public_slots_for_edge" : "sad_book_for_edge";
-    const args = action === "slots"
-      ? { p_token: token, p_date: date }
-      : { p_token: token, p_patient_name: String(input.name).trim(),
-          p_cms: String(input.cms), p_start: start };
-    const { data, error } = await db.rpc(rpc, args);
+    const params: Record<string, Record<string, string>> = {
+      slots: { p_token: token, p_date: date },
+      book: { p_token: token, p_patient_name: String(input.name ?? "").trim(),
+        p_cms: cms, p_start: start },
+      status: { p_token: token, p_receipt: receipt, p_cms: cms },
+      cancel: { p_token: token, p_receipt: receipt, p_cms: cms },
+      reschedule: { p_token: token, p_receipt: receipt, p_cms: cms,
+        p_new_start: start },
+    };
+    const routes: Record<string, string> = {
+      slots: "sad_public_slots_for_edge",
+      book: "sad_book_for_edge",
+      status: "sad_appointment_status_for_edge",
+      cancel: "sad_cancel_for_edge",
+      reschedule: "sad_reschedule_for_edge",
+    };
+    const { data, error } = await db.rpc(routes[String(action)], params[String(action)]);
     if (error) {
       const invalid = error.code === "42501";
       const conflict = error.code === "23505";
+      const generic = action === "status"
+        ? "Agendamento não localizado. Confira o comprovante e o CMS."
+        : action === "cancel"
+          ? "Não foi possível cancelar. Confira se a consulta ainda está agendada."
+          : action === "reschedule"
+            ? "Remarcação não concluída. Escolha outra segunda-feira e atualize os horários."
+            : "Não foi possível concluir. Verifique o dia e o horário.";
       return respond({ error: invalid ? "Link SAD não autorizado ou revogado."
         : conflict ? "O horário foi ocupado ou não está mais disponível. Atualize a agenda."
-        : "Não foi possível concluir. Verifique o dia e o horário." },
-        invalid ? 403 : conflict ? 409 : 400, origin);
+        : generic }, invalid ? 403 : conflict ? 409 : 400, origin);
     }
     return respond(data, 200, origin);
   } catch {
