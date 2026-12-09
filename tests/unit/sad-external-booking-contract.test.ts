@@ -19,7 +19,7 @@ describe('Fluxo de agendamento externo SAD — isolamento e agenda CAPO',()=>{
     expect(publicBooking).not.toContain('getPatients')
     expect(publicBooking).not.toContain('patient_number')
     expect(publicBooking).toContain('/assets/capo-logo.jpg')
-    expect(publicBooking).toContain('60 minutos')
+    expect(publicBooking).toContain('Primeira consulta — 30 minutos (1 horário)')
   })
   it('Edge mantém serviço privado, primeira consulta e retorno com comprovante',()=>{
     expect(partnerEdge).toContain('SERVICE_KEY')
