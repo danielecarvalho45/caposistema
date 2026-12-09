@@ -155,6 +155,29 @@ export function SadPartnerAppointments({ latest }: { latest: { code: string; cms
     }
   }
 
+  async function cancel(appointment: Appointment) {
+    if (busy || !window.confirm('Cancelar a consulta SAD de ' + appointment.patient_name +
+      ' em ' + dateTime(appointment.start) + ' e liberar o horário?')) return
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      await sadRequest('cancel_by_id', { appointmentId: appointment.id })
+      if (active?.id === appointment.id) {
+        setActive(null)
+        setDate('')
+        setSlots([])
+        setChosen('')
+      }
+      setMessage('Agendamento de ' + appointment.patient_name + ' cancelado. Horário liberado.')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível cancelar.')
+    } finally {
+      setBusy(false)
+      setRefresh(value => value + 1)
+    }
+  }
+
   return <section className="sad-card sad-manage" aria-labelledby="sad-partner-list">
     <div className="sad-heading">
       <h2 id="sad-partner-list">Pacientes agendados — Administrativo SAD</h2>
@@ -185,16 +208,21 @@ export function SadPartnerAppointments({ latest }: { latest: { code: string; cms
               <td><strong>{item.patient_name}</strong></td>
               <td>{item.kind === 'retorno' ? 'Retorno · 30 min' : 'Primeira consulta · 60 min'}</td>
               <td>{item.status === 'agendado' ? 'Agendado' : item.status}</td>
-              <td><button type="button" className="sad-partner-remarcar" disabled={busy}
-                aria-label={'Remarcar ' + item.patient_name}
-                onClick={() => {
-                  setActive(item)
-                  setDate('')
-                  setChosen('')
-                  setSlots([])
-                  setError('')
-                  setMessage('')
-                }}>↻ Remarcar</button></td>
+              <td><div className="sad-partner-row-actions">
+                <button type="button" className="sad-partner-remarcar" disabled={busy}
+                  aria-label={'Remarcar ' + item.patient_name}
+                  onClick={() => {
+                    setActive(item)
+                    setDate('')
+                    setChosen('')
+                    setSlots([])
+                    setError('')
+                    setMessage('')
+                  }}>↻ Remarcar</button>
+                <button type="button" className="sad-partner-cancel" disabled={busy}
+                  aria-label={'Cancelar agendamento de ' + item.patient_name}
+                  onClick={() => void cancel(item)}>Cancelar</button>
+              </div></td>
             </tr>)}</tbody>
         </table>
       </div>}
