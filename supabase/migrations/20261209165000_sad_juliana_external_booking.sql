@@ -226,7 +226,7 @@ SET search_path='pg_catalog','public','private','extensions','pg_temp'
 AS $body$
 DECLARE v_professional uuid;v_rows jsonb;
 BEGIN
- IF current_user<>'service_role' THEN
+ IF current_setting('request.jwt.claim.role',true) IS DISTINCT FROM 'service_role' THEN
   RAISE EXCEPTION 'Acesso restrito ao serviço.' USING ERRCODE='42501';END IF;
  IF p_token !~ '^[a-f0-9]{64}$' OR p_date IS NULL
   OR extract(dow FROM p_date)<>1 OR p_date<(now() AT TIME ZONE 'America/Sao_Paulo')::date
@@ -320,7 +320,7 @@ SET search_path='pg_catalog','public','private','extensions','pg_temp'
 AS $body$
 DECLARE v_professional uuid;v_date date;
 BEGIN
- IF current_user<>'service_role' OR p_token !~ '^[a-f0-9]{64}$' THEN
+ IF current_setting('request.jwt.claim.role',true) IS DISTINCT FROM 'service_role' OR p_token !~ '^[a-f0-9]{64}$' THEN
   RAISE EXCEPTION 'Token inválido.' USING ERRCODE='42501';END IF;
  v_date:=(p_start AT TIME ZONE 'America/Sao_Paulo')::date;
  IF v_date>(now() AT TIME ZONE 'America/Sao_Paulo')::date+120
