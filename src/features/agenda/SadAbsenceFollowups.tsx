@@ -70,7 +70,7 @@ export function SadAbsenceFollowups() {
         if (active) {
           setItems([])
           setSelected(null)
-          setError(reason instanceof Error ? reason.message : 'Não foi possível consultar faltosos Serviço de Estomaterapia.')
+          setError(reason instanceof Error ? reason.message : 'Não foi possível consultar faltosos do Serviço de Estomaterapia.')
         }
       } finally { if (active) setLoading(false) }
     }
@@ -128,7 +128,7 @@ export function SadAbsenceFollowups() {
   const pending = items.filter(item => item.status==='pendente')
   return <section className="sad-card sad-manage" aria-labelledby="sad-absence-title">
     <div className="sad-heading">
-      <h2 id="sad-absence-title">Faltosos Serviço de Estomaterapia — providências do Administrativo</h2>
+      <h2 id="sad-absence-title">Faltosos do Serviço de Estomaterapia — providências do Administrativo</h2>
       <p>Faltas registradas pela Juliana. O contato e a busca pelo paciente cabem ao Serviço de Estomaterapia, não à busca ativa do CAPO.</p>
     </div>
     <div className="sad-partner-period">
@@ -137,7 +137,7 @@ export function SadAbsenceFollowups() {
     </div>
     {message && <p className="sad-success" role="status">{message}</p>}
     {error && <p className="sad-error" role="alert">{error}</p>}
-    {loading ? <p>Consultando faltosos Serviço de Estomaterapia…</p> : pending.length===0 ?
+    {loading ? <p>Consultando faltosos do Serviço de Estomaterapia…</p> : pending.length===0 ?
       <p>Nenhum faltoso Serviço de Estomaterapia aguardando providência.</p> :
       <div className="sad-partner-table-wrap">
         <table className="sad-partner-table">
