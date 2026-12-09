@@ -15,6 +15,7 @@ import {
 import { getRpcService } from '../../lib/supabase/rpc'
 import './reports-page.css'
 import { AdministrativeOperationalReport } from './AdministrativeOperationalReport'
+import { ProfessionalHoursPdfReport } from './ProfessionalHoursPdfReport'
 import { buildReportPdf, buildReportChartPdf, type ChartMode, type ReportExport } from './report-export'
 import documentHeader from '../../assets/capo-timbre-oficial.png'
 import { capoPdfFooter } from '../../lib/pdf/capo-document-pdf'
@@ -411,6 +412,7 @@ function AuthorizedReportsPage({ accessContext, integration }: Readonly<{
             <button type="button" disabled={!report} onClick={downloadChartPdf}>Gerar / salvar PDF gráfico</button>
           </div>
         </div>
+        <ProfessionalHoursPdfReport accessContext={accessContext} />
         <DashboardPanel state={dashboardState} management />
         {report && <div className="reports-print-footer">{capoPdfFooter(report.generatedBy ?? 'Autoria não informada', printGeneratedAt ?? new Date())}</div>}
       </section>
