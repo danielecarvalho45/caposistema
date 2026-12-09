@@ -126,10 +126,7 @@ export function SadPartnerAppointments({ latest }: { latest: { code: string; cms
     return () => { mounted = false }
   }, [active?.id, date])
 
-  const eligible = slots.filter(slot =>
-    slot.minutes === 30 && (active?.kind === 'retorno' || slots.some(next =>
-      next.minutes === 30 && next.start === slot.end &&
-      Date.parse(next.end) - Date.parse(slot.start) === 60 * 60000)))
+  const eligible = slots.filter(slot => slot.minutes === 30)
 
   async function reschedule() {
     if (!active || !chosen || busy || !window.confirm(
@@ -206,7 +203,7 @@ export function SadPartnerAppointments({ latest }: { latest: { code: string; cms
             <tr key={item.id}>
               <td>{dateTime(item.start)}</td>
               <td><strong>{item.patient_name}</strong></td>
-              <td>{item.kind === 'retorno' ? 'Retorno · 30 min' : 'Primeira consulta · 60 min'}</td>
+              <td>{item.kind === 'retorno' ? 'Retorno · 30 min' : 'Primeira consulta · 30 min'}</td>
               <td>{item.status === 'agendado' ? 'Agendado' : item.status}</td>
               <td><div className="sad-partner-row-actions">
                 <button type="button" className="sad-partner-remarcar" disabled={busy}
@@ -229,14 +226,14 @@ export function SadPartnerAppointments({ latest }: { latest: { code: string; cms
     {active && <div className="sad-partner-edit">
       <h3>Remarcar: {active.patient_name}</h3>
       <p>Consulta atual: <strong>{dateTime(active.start)}</strong></p>
-      <p>Duração preservada: <strong>{active.kind === 'retorno' ? '30 minutos' : '60 minutos'}</strong></p>
+      <p>Duração preservada: <strong>30 minutos</strong></p>
       <div className="sad-agenda-selection sad-form">
         <SadMondayAgendaPicker label="Outra segunda-feira para remarcação"
           value={date} min={isoDay()} max={isoDay(120)}
           excludeDate={localDay(active.start)}
           onChange={value => { setDate(value);setChosen('');setSlots([]) }} />
         {date && <fieldset disabled={slotLoading || busy}>
-          <legend>Horários disponíveis ({active.kind === 'retorno' ? '30' : '60'} minutos)</legend>
+          <legend>Horários disponíveis (30 minutos)</legend>
           <div className="sad-slots">
             {slotLoading ? <p>Consultando horários…</p> :
               eligible.length ? eligible.map(slot =>
@@ -244,7 +241,7 @@ export function SadPartnerAppointments({ latest }: { latest: { code: string; cms
                   <input type="radio" name="partner-reschedule-slot"
                     checked={chosen === slot.start} onChange={() => setChosen(slot.start)} />
                   {time(slot.start)}–{time(new Date(Date.parse(slot.start) +
-                    (active.kind === 'retorno' ? 30 : 60) * 60000).toISOString())}
+                    30 * 60000).toISOString())}
                 </label>) : <p>Não há horários livres nesta segunda-feira.</p>}
           </div>
         </fieldset>}
