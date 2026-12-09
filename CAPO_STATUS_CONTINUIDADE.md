@@ -34,6 +34,15 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Testes:** `tests/unit/sad-booking-duration.test.ts` criado; contrato antigo atualizado. Testes automatizados/build não executados com sucesso neste atendimento; GitHub Actions permanece bloqueado por faturamento. Sem criação de pacientes, reservas ou uso de CMS real nos testes.
 - **Status:** 🟢 alterações implementadas e auditadas em leitura; 🟡 publicação Cloudflare e homologação funcional de reserva/cancelamento/remarcação com conta autorizada pendentes. Não declarar homologado.
 
+## 09/12/2026 — SAD: lista de pacientes por link e remarcação por linha
+
+- **Escopo:** Administrativo do SAD utiliza o próprio link com token já incorporado ao endereço, sem nova senha, código ou pesquisa por comprovante. A página apresenta a listagem de agendamentos SAD futuros de Juliana, data/hora, nome, primeira consulta/retorno e situação, com ações diretas de **Remarcar** e **Cancelar**. A consulta é paginada por períodos de 60 dias (até 120 dias), limitada a 150 registros por período.
+- **Isolamento:** lista restrita aos pacientes SAD da Juliana, não expõe CMS/comprovantes nem acessa `public.patients`. Atenção operacional: o link é uma credencial de acesso por posse; quem o receber verá os nomes. Compartilhar apenas com o SAD autorizado e revogar no Gestor CAPO quando necessário.
+- **Implementação:** `SadPartnerAppointments.tsx` passou a substituir a pesquisa individual por recibo na tela pública; mantém agenda de segundas-feiras, vagas consultadas no Supabase, proteção contra duplicidade, primeira consulta de 60 minutos e retorno de 30 minutos, além de atualização automática.
+- **Supabase:** migrations `20261209210000_sad_partner_list_and_remark_by_id.sql` e `20261209211000_sad_partner_cancel_by_id.sql` aplicadas com `success=true`. RPCs `sad_partner_appointments_for_edge`, `sad_partner_reschedule_by_id_for_edge`, `sad_partner_cancel_by_id_for_edge`; validação de token revogável e escopo de profissional; locks transacionais, histórico e bloqueios preservados. **Grants confirmados:** `anon=false`, `authenticated=false`, `service_role=true` para as três novas RPCs.
+- **Edge Function:** `sad-juliana-booking` versão 7 ACTIVE, com ações `list`, `reschedule_by_id` e `cancel_by_id`; sem disponibilizar `service_role` no cliente.
+- **Testes:** inspeção estática de caminhos e permissões executada; teste automatizado atualizado em `tests/unit/sad-partner-booking-management.test.ts`. Build, testes de UI no navegador e testes funcionais reais de remarcação/cancelamento **não executados nesta etapa**, não declarar homologado. Publicação da interface no Cloudflare ainda não verificada.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
