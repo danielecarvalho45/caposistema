@@ -9,7 +9,8 @@ import { CapoAutomaticVersionUpdate } from '../components/system/CapoAutomaticVe
 export function AppProviders() {
   // Página de token público: não exige a sessão interna dos profissionais.
   if (window.location.pathname === '/confirmar-consulta') return <PublicAppointmentConfirmation />
-  if (window.location.pathname === '/agendamento-sad') return <SadPublicBooking />
+  if (window.location.pathname === '/agendamento-estomaterapia' ||
+      window.location.pathname === '/agendamento-sad') return <SadPublicBooking />
   return (
     <AccessProvider>
       <AccessGate>
