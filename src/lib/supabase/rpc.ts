@@ -3027,6 +3027,13 @@ export function createRpcService(transport: RpcTransport) {
         },
         parse: parsePrescriptionRenewalMutation,
       }),
+    getProfessionalWeeklyScheduleReport: (referenceDate: string) =>
+      execute({
+        transport,
+        operation: 'get_professional_weekly_schedule_report_for_interface',
+        args: { p_reference_date: referenceDate },
+        parse: (value) => value,
+      }),
     getAgendaRemanejamentoPending: (
       startDate: string, endDate: string, professionalId: string | null = null,
     ) =>
