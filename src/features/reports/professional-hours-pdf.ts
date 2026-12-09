@@ -1,4 +1,3 @@
-import { buildCapoDocumentPdf } from '../../lib/pdf/capo-document-pdf'
 
 export type WeeklyScheduleInterval = Readonly<{
   weekday: number
@@ -87,6 +86,8 @@ export function professionalHoursReportLines(referenceDate: string, schedules: r
   return lines
 }
 
+import { buildProfessionalHoursOfficialPdf } from '../../lib/pdf/professional-hours-official-pdf'
+
 export function buildProfessionalHoursPdf(
   referenceDate: string,
   schedules: readonly WeeklyScheduleRow[],
@@ -94,13 +95,7 @@ export function buildProfessionalHoursPdf(
   generatedByRole: string,
   generatedAt = new Date(),
 ): Blob {
-  return buildCapoDocumentPdf(professionalHoursReportLines(referenceDate, schedules), {
-    fontSize: 10,
-    lineHeight: 16,
-    linesPerPage: 36,
-    reportLayout: true,
-    generatedBy,
-    generatedByRole,
-    generatedAt,
-  })
+  return buildProfessionalHoursOfficialPdf(
+    referenceDate, schedules, generatedBy, generatedByRole, generatedAt,
+  )
 }
