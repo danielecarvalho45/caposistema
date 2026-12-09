@@ -1,3 +1,19 @@
+## 09/12/2026 — Manutenção cirúrgica: botão Gerar PDF do relatório de horários CAPO
+
+**Ocorrência:** Titular informa que não consegue gerar PDF em `Relatórios Gerenciais → Dias e horários dos profissionais`.
+
+**Diagnóstico em código real:** `src/features/reports/ProfessionalHoursPdfReport.tsx` chama corretamente `getRpcService().getProfessionalWeeklyScheduleReport(referenceMonth+'-01')`; o serviço consta no objeto `createRpcService` em `src/lib/supabase/rpc.ts`, mas o `switch` do transportador `createSupabaseTransport` **não continha** o caso `get_professional_weekly_schedule_report_for_interface`. Assim, o serviço retornava erro interno de contrato `RPC não cadastrada na camada CAPO.`, antes de chegar ao Supabase e à geração do PDF. Não é falha dos horários nem de marcação de consultas.
+
+**Correção localizada:** incluído exclusivamente no `switch` do transporte de `src/lib/supabase/rpc.ts` o caso da RPC com parâmetro `p_reference_date`, preservando as assinaturas, demais RPCs, RLS, auditoria, todas as agendas e as rotinas homologadas de PDF de Transporte/Nutrição. Commit `b5fc8a186a167b4985254d56a42ee61c98c0ee6a`.
+
+**Prevenção de regressão:** acrescido teste em `tests/unit/supabase-rpc.test.ts` que simula o cliente Supabase, chama `getProfessionalWeeklyScheduleReport('2027-01-01')` e exige o encaminhamento da RPC, dos argumentos e a resposta de sucesso. Commit `29342141bf2bbff143c224655542a5969f8ad914`.
+
+**Verificação física:** função `public.get_professional_weekly_schedule_report_for_interface(date)` está presente no projeto Supabase oficial; `anon` sem `EXECUTE`; `authenticated` com `EXECUTE`, condicionado ao controle de papéis na própria função. Nenhuma migração ou alteração de dados de pacientes/agendas foi realizada para este conserto.
+
+**Limites:** GitHub Actions `npm run build` voltou a mostrar `failure` nos commits desta manutenção, assim como em commits anteriores. Não há confirmação de deploy Cloudflare da nova `main` nem de execução autenticada do botão em navegador. **Correção no código realizada; homologação e disponibilidade online ainda pendentes.** Não afirmar que o PDF já baixou no ambiente publicado sem evidência.
+
+---
+
 ## 09/12/2026 — VERDE COMPLEMENTAR — Contatos SAD, responsável e coordenadora, distribuição do link
 
 **Solicitação aprovada como continuação da implementação SAD:** Titular quer um local no CAPO para cadastrar **até dois telefones, dois e-mails, nome do profissional responsável pelos agendamentos e nome da coordenadora do SAD**, gerar o link de agendamento externo e abri-lo diretamente nos WhatsApps/e-mails cadastrados com mensagem institucional previamente elaborada. Manter identidade e logotipo oficial do CAPO, Nutrição/Juliana, agenda oficial e isolamento de pacientes.
