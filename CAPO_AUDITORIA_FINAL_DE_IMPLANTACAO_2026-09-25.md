@@ -1,3 +1,17 @@
+## 09/12/2026 — Correção visual cirúrgica do relatório PDF de horários
+
+**Relato:** a Titular apontou que o PDF "Dias e horários dos profissionais" não estava no padrão solicitado (o mesmo padrão institucional dos PDFs de Transporte e Nutrição).
+
+**Conferência da fonte:** o relatório anterior em `src/features/reports/professional-hours-pdf.ts` reutilizava `buildCapoDocumentPdf` com `reportLayout:true`, que aplica apenas uma listagem textual linear. Os modelos homologados possuem compositor próprio, papel A4, timbre oficial via `getCapoDocumentLogoJpeg`, faixas suaves em azul/verde, campos destacados, margens fixas e rodapé/paginação. Foram consultados `src/lib/pdf/capo-transport-request-pdf.ts`, `src/lib/pdf/nutrition-document-pdf.ts` e `src/lib/pdf/capo-document-pdf.ts`.
+
+**Correção específica:** novo arquivo `src/lib/pdf/professional-hours-official-pdf.ts` (commit `3c013eda18072b0628a33d33fa1930fccaac66fc`) implementa compositor institucional isolado com timbre e faixas da paleta de Transporte/Nutrição, páginas A4, cabeçalho repetido, título, competência, quantitativo, agrupamento por profissional, especialidade, dias, horários, duração, café/alimentação, vigência, observações, autoria e rodapé com data/hora/página. Controle de quebra de página. Alterada apenas a chamada em `src/features/reports/professional-hours-pdf.ts`, commits `2cfb9cb12e361cd2619402d00dc1601d12ce6a93` e `58530a91a496a4b46dc96d37258e254286b65c62`; serviço de consulta/RPC e assinaturas de `buildProfessionalHoursPdf` preservados. **Não houve modificação** nos geradores compartilhados, de Transporte, Nutrição, em agendas, banco ou segurança.
+
+**Prevenção de regressão:** `tests/unit/professional-hours-pdf.test.ts` ampliado (commit `79e7a91bd1a19f6efbc04247e64ec42d5615b651`) para conferir estrutura A4, timbre, título, faixas de conteúdo, intervalos e paginação do PDF resultante.
+
+**Status/evidência:** 🟢 correção de código versionada em `main`; 🟡 execução integral dos testes, build, deploy Cloudflare e homologação visual por emissão real não comprovados. Até conferir download no navegador com o mesmo mês de referência, não declarar que a versão corrigida está online.
+
+---
+
 ## 09/12/2026 — Manutenção cirúrgica: botão Gerar PDF do relatório de horários CAPO
 
 **Ocorrência:** Titular informa que não consegue gerar PDF em `Relatórios Gerenciais → Dias e horários dos profissionais`.
