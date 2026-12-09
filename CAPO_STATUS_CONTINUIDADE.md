@@ -67,6 +67,14 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Verificação de código:** o PDF nutricional CAPO atual incorpora um JPEG composto (logo/timbre) por `getCapoDocumentLogoJpeg()` e texto adicional de cabeçalho. **Ainda não existe gerador de PDF nutricional SAD específico** no fluxo externo; logo municipal isolada precisa ser localizada/extraída do ativo oficial, sem usar o timbre CAPO inteiro. Não afirmar alteração implantada até gerar e conferir PDF SAD próprio.
 - **Critérios de aceite:** apenas logo da Prefeitura no topo do PDF SAD; sem logo CAPO, sem título de cabeçalho CAPO; identificação do paciente SAD por nome/CMS e nutricionista; nenhuma referência a número CAPO; manter documento separado sem cadastrar pacientes externos em `public.patients`.
 
+## 09/12/2026 — Nome correto do parceiro: Serviço de Estomaterapia
+
+- **Correção solicitada:** parceiro externo da agenda da Juliana se chama **Serviço de Estomaterapia**, não SAD. O nome foi atualizado nas telas de agendamento, lista de pacientes, faltosos, contatos e mensagem de convite. O atendimento continua sendo Nutrição com Juliana, sem alterar profissional, horários e duração.
+- **Novo endereço canônico:** `https://caposistema.pages.dev/agendamento-estomaterapia#<token-ativo>`. O antigo `/agendamento-sad#<mesmo-token>` permanece aceito como rota legada para evitar interrupções. O token HASH não foi alterado, revogado nem reemitido; não é recuperável em texto pelo banco. Para reutilizá-lo, alterar apenas o caminho do endereço guardado.
+- **Backend:** migração `20261209180000_estomaterapia_partner_label.sql` aplicada; `private.sad_partner_links.partner_label` agora tem padrão `Serviço de Estomaterapia` e o registro ativo foi renomeado. Verificado em SQL que o vínculo ativo segue habilitado, não revogado, com hash do token preservado. Nomes internos de RPC/tabelas mantidos para não gerar regressões.
+- **Segurança e escopo:** nenhuma mudança em agendamentos, RLS, bloqueios, auditoria, cadastros de pacientes, funções Edge ou duração de 30 minutos. A identidade visual CAPO na interface também foi preservada; PDF SAD segue regra independente já registrada.
+- **Homologação:** código alterado na branch `main`; testes estáticos de contrato de rota/mensagem atualizados. Publicação Cloudflare e teste funcional dos dois caminhos ainda não confirmados nesta manutenção.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
