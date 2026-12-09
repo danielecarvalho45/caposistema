@@ -60,6 +60,13 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Dados existentes:** consulta de contagem no início da mudança indicou 0 agendamentos SAD; não foi necessária migração de horários já reservados.
 - **Testes:** contratos atualizados em `tests/unit/sad-booking-duration.test.ts` e `tests/unit/sad-external-booking-contract.test.ts`. Teste automatizado, build e homologação no link Cloudflare ainda não executados/verificados; não declarar interface publicada.
 
+## 09/12/2026 — Regra visual do futuro PDF de Nutrição SAD
+
+- **Solicitação:** para o PDF de Nutrição dos pacientes externos SAD da Juliana, remover integralmente o cabeçalho/timbre composto CAPO e apresentar **somente a logo oficial da Prefeitura de Pouso Alegre**, já usada na identidade documental do CAPO.
+- **Escopo estrito:** manter intactos os PDFs atuais dos pacientes CAPO, o gerador `src/lib/pdf/nutrition-document-pdf.ts`, demais relatórios, agendas e permissões. NÃO aplicar substituição global do `capo-document-brand.ts`.
+- **Verificação de código:** o PDF nutricional CAPO atual incorpora um JPEG composto (logo/timbre) por `getCapoDocumentLogoJpeg()` e texto adicional de cabeçalho. **Ainda não existe gerador de PDF nutricional SAD específico** no fluxo externo; logo municipal isolada precisa ser localizada/extraída do ativo oficial, sem usar o timbre CAPO inteiro. Não afirmar alteração implantada até gerar e conferir PDF SAD próprio.
+- **Critérios de aceite:** apenas logo da Prefeitura no topo do PDF SAD; sem logo CAPO, sem título de cabeçalho CAPO; identificação do paciente SAD por nome/CMS e nutricionista; nenhuma referência a número CAPO; manter documento separado sem cadastrar pacientes externos em `public.patients`.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
