@@ -1,3 +1,4 @@
+import { buildProfessionalHoursOfficialPdf } from '../../lib/pdf/professional-hours-official-pdf'
 
 export type WeeklyScheduleInterval = Readonly<{
   weekday: number
@@ -86,7 +87,6 @@ export function professionalHoursReportLines(referenceDate: string, schedules: r
   return lines
 }
 
-import { buildProfessionalHoursOfficialPdf } from '../../lib/pdf/professional-hours-official-pdf'
 
 export function buildProfessionalHoursPdf(
   referenceDate: string,
