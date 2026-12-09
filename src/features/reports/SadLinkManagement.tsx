@@ -26,17 +26,17 @@ export function sadInviteMessage(contacts: Contacts, link: string) {
   return [
     'Olá!',
     '',
-    'O CAPO — Centro de Apoio ao Paciente Oncológico de Pouso Alegre/MG disponibiliza o acesso exclusivo para agendamentos de Nutrição do SAD.',
+    'O CAPO — Centro de Apoio ao Paciente Oncológico de Pouso Alegre/MG disponibiliza o acesso exclusivo para agendamentos de Nutrição do Serviço de Estomaterapia.',
     '',
     'Nutricionista: Juliana Teixeira Rios Camargo.',
     'Dias autorizados: segundas-feiras, conforme disponibilidade da agenda oficial CAPO.',
-    `Responsável pelos agendamentos SAD: ${contacts.scheduler_name.trim()}.`,
-    `Coordenadora do SAD: ${contacts.coordinator_name.trim()}.`,
+    `Responsável pelos agendamentos do Serviço de Estomaterapia: ${contacts.scheduler_name.trim()}.`,
+    `Coordenadora do Serviço de Estomaterapia: ${contacts.coordinator_name.trim()}.`,
     '',
     'Acesso ao agendamento externo:',
     link,
     '',
-    'Para agendar, informe o nome completo e o CMS do paciente e escolha um horário livre. Os pacientes SAD não são cadastrados como pacientes CAPO.',
+    'Para agendar, informe o nome completo e o CMS do paciente e escolha um horário livre. Os pacientes do Serviço de Estomaterapia não são cadastrados como pacientes CAPO.',
     'O endereço é exclusivo do estabelecimento. Não encaminhe a pessoas não autorizadas. Em caso de mudança da equipe, solicite a revogação à gestão CAPO.',
     '',
     'Secretaria Municipal de Saúde de Pouso Alegre – MG.',
@@ -62,7 +62,7 @@ export function SadLinkManagement() {
     ]).then(([status, details]) => {
       if (!mounted) return
       if (status.error || details.error) {
-        setError('Não foi possível consultar o link ou o cadastro SAD.')
+        setError('Não foi possível consultar o link ou o cadastro Serviço de Estomaterapia.')
         return
       }
       setActive(Boolean((status.data as { active?: boolean } | null)?.active))
@@ -78,7 +78,7 @@ export function SadLinkManagement() {
         })
         setSaved(Boolean(values.scheduler_name && values.coordinator_name))
       }
-    }).catch(() => { if (mounted) setError('Falha ao carregar o cadastro SAD.') })
+    }).catch(() => { if (mounted) setError('Falha ao carregar o cadastro Serviço de Estomaterapia.') })
     return () => { mounted = false }
   }, [])
 
@@ -96,7 +96,7 @@ export function SadLinkManagement() {
     const e1 = contacts.email_1.trim().toLowerCase()
     const e2 = contacts.email_2.trim().toLowerCase()
     if (scheduler.length < 3 || coordinator.length < 3) {
-      setError('Informe o responsável pelos agendamentos e a coordenadora do SAD.')
+      setError('Informe o responsável pelos agendamentos e a coordenadora do Serviço de Estomaterapia.')
       return
     }
     if (!p1 && !p2 && !e1 && !e2) {
@@ -115,32 +115,32 @@ export function SadLinkManagement() {
       setContacts({ scheduler_name: scheduler, coordinator_name: coordinator,
         phone_1: p1, phone_2: p2, email_1: e1, email_2: e2 })
       setSaved(true)
-      setFeedback('Contatos e responsáveis SAD salvos.')
+      setFeedback('Contatos e responsáveis Serviço de Estomaterapia salvos.')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Falha ao salvar contatos SAD.')
+      setError(reason instanceof Error ? reason.message : 'Falha ao salvar contatos Serviço de Estomaterapia.')
     } finally { setBusy(false) }
   }
 
   async function issue() {
     if (!saved) {
-      setError('Primeiro salve o cadastro dos contatos e responsáveis do SAD.')
+      setError('Primeiro salve o cadastro dos contatos e responsáveis do Serviço de Estomaterapia.')
       return
     }
     setBusy(true); setError(''); setFeedback('')
     try {
       const { data, error: fail } = await rpc('issue_sad_juliana_link_for_interface')
       if (fail || typeof data !== 'string' || !/^[a-f0-9]{64}$/.test(data))
-        throw Error(fail?.message || 'O link SAD não foi gerado.')
-      setLink(`${window.location.origin}/agendamento-sad#${data}`)
+        throw Error(fail?.message || 'O link Serviço de Estomaterapia não foi gerado.')
+      setLink(`${window.location.origin}/agendamento-estomaterapia#${data}`)
       setActive(true)
       setFeedback('Link gerado. Use os botões de WhatsApp/e-mail ou copie o endereço nesta sessão.')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Falha ao gerar link SAD.')
+      setError(reason instanceof Error ? reason.message : 'Falha ao gerar link Serviço de Estomaterapia.')
     } finally { setBusy(false) }
   }
 
   async function revoke() {
-    if (!window.confirm('Revogar o link SAD atual? O estabelecimento perderá acesso a novos agendamentos.')) return
+    if (!window.confirm('Revogar o link Serviço de Estomaterapia atual? O estabelecimento perderá acesso a novos agendamentos.')) return
     setBusy(true); setError(''); setFeedback('')
     try {
       const { error: fail } = await rpc('revoke_sad_juliana_link_for_interface')
@@ -148,7 +148,7 @@ export function SadLinkManagement() {
       setLink(''); setActive(false)
       setFeedback('Link revogado. Os agendamentos existentes permanecem preservados.')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Falha ao revogar link SAD.')
+      setError(reason instanceof Error ? reason.message : 'Falha ao revogar link Serviço de Estomaterapia.')
     } finally { setBusy(false) }
   }
 
@@ -162,22 +162,22 @@ export function SadLinkManagement() {
   }
 
   function email(destination: string) {
-    const subject = 'CAPO — Acesso ao agendamento externo SAD | Nutrição'
+    const subject = 'CAPO — Acesso ao agendamento externo Serviço de Estomaterapia | Nutrição'
     const target = `mailto:${encodeURIComponent(destination)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`
     window.location.href = target
   }
 
-  return <section className="reports-card" aria-label="Gerenciamento do link de agendamento externo SAD">
-    <h3>Agendamento externo SAD — Nutrição / Juliana</h3>
+  return <section className="reports-card" aria-label="Gerenciamento do link de agendamento externo Serviço de Estomaterapia">
+    <h3>Agendamento externo Serviço de Estomaterapia — Nutrição / Juliana</h3>
     <p>Cadastre os responsáveis e até dois números de WhatsApp e dois e-mails.
       Gere o link permanente, copie-o e abra a mensagem pronta para cada destinatário.</p>
     <p><strong>Estado do link:</strong> {active===null?'Consultando…':active?'Ativo':'Sem link ativo'}</p>
     <div className="reports-filters">
-      <label>Profissional responsável pelos agendamentos SAD *
+      <label>Profissional responsável pelos agendamentos Serviço de Estomaterapia *
         <input value={contacts.scheduler_name} maxLength={160}
           placeholder="Nome completo" onChange={event=>edit('scheduler_name',event.target.value)} />
       </label>
-      <label>Coordenadora do SAD *
+      <label>Coordenadora do Serviço de Estomaterapia *
         <input value={contacts.coordinator_name} maxLength={160}
           placeholder="Nome completo" onChange={event=>edit('coordinator_name',event.target.value)} />
       </label>
@@ -203,15 +203,15 @@ export function SadLinkManagement() {
         {busy?'Salvando…':'Salvar responsáveis e contatos'}
       </button>
       {active===false && <button type="button" disabled={busy || !saved || !hasRecipients}
-        onClick={()=>void issue()}>{busy?'Gerando…':'Gerar link SAD'}</button>}
+        onClick={()=>void issue()}>{busy?'Gerando…':'Gerar link Serviço de Estomaterapia'}</button>}
       {active===true && <button type="button" disabled={busy}
-        onClick={()=>void revoke()}>Revogar link SAD</button>}
+        onClick={()=>void revoke()}>Revogar link Serviço de Estomaterapia</button>}
     </div>
     {link && <div className="reports-card">
-      <h4>Compartilhar link com o SAD</h4>
+      <h4>Compartilhar link com o Serviço de Estomaterapia</h4>
       <p>Link exclusivo gerado nesta sessão. Os botões abrem o WhatsApp ou e-mail com a
         mensagem preenchida; confira o destinatário e confirme o envio no aplicativo.</p>
-      <label>Link de agendamento SAD
+      <label>Link de agendamento Serviço de Estomaterapia
         <input type="text" readOnly value={link} style={{width:'100%'}} />
       </label>
       <div className="reports-export-actions">
