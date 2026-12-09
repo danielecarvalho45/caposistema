@@ -74,7 +74,9 @@ export function SadJulianaAgendaPanel({ from, to }: Readonly<{from: string; to: 
       const {error:fail}=await rpc('update_sad_juliana_status_for_interface',
         {p_id:id,p_status:status})
       if(fail)throw Error(fail.message)
-      setSuccess('Situação SAD atualizada: '+status+'.')
+      setSuccess(status==='faltou'
+        ? 'Falta SAD registrada e encaminhada às pendências do Administrativo do SAD, sem busca ativa CAPO.'
+        : 'Situação SAD atualizada: '+status+'.')
       await reload()
     }catch(reason){
       setError(reason instanceof Error?reason.message:'Falha ao alterar situação SAD.')
