@@ -1,4 +1,4 @@
-.sad-page{min-height:100vh;background:#f5f8fb;color:#17365f;font-family:Arial,Helvetica,sans-serif;padding:20px 14px 40px;box-sizing:border-box}
+.sad-page{min-height:100vh;background:radial-gradient(ellipse at 14% 25%,rgb(0 96 182 / 21%) 0 12%,transparent 46%),radial-gradient(ellipse at 93% 28%,rgb(241 72 153 / 19%) 0 12%,transparent 44%),radial-gradient(ellipse at 91% 75%,rgb(250 186 3 / 18%) 0 11%,transparent 40%),radial-gradient(ellipse at 68% 91%,rgb(130 195 43 / 18%) 0 12%,transparent 44%),linear-gradient(180deg,#fff 0%,#f8fbfe 100%);color:#17365f;font-family:Arial,Helvetica,sans-serif;padding:20px 14px 40px;box-sizing:border-box}
 .sad-brand{max-width:750px;margin:0 auto 18px;display:flex;gap:16px;align-items:center;background:#e8f6ff;border-radius:18px;padding:14px 18px;border:1px solid #d9e7f3}
 .sad-brand img{width:84px;max-height:84px;object-fit:contain;background:white;border-radius:12px}
 .sad-brand div{display:flex;flex-direction:column;gap:5px}
