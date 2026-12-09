@@ -86,7 +86,7 @@ export function SadAppointmentManage({latest}:{latest:NewSadReceipt|null}) {
   }
   async function cancel(){
     if(busy||!details?.can_manage||
-      !window.confirm('Cancelar a consulta SAD e liberar o horário?'))return
+      !window.confirm('Cancelar a consulta Estomaterapia e liberar o horário?'))return
     setBusy(true);setError('');setMessage('')
     try{
       await request('cancel',{receipt,cms})
@@ -115,7 +115,7 @@ export function SadAppointmentManage({latest}:{latest:NewSadReceipt|null}) {
   return <section className="sad-card sad-manage" aria-labelledby="sad-manage-title">
     <div className="sad-heading">
       <h2 id="sad-manage-title">Consultar, cancelar ou remarcar</h2>
-      <p>Verifique se a consulta SAD foi realmente registrada na agenda oficial.</p>
+      <p>Verifique se a consulta Estomaterapia foi realmente registrada na agenda oficial.</p>
     </div>
     <div className="sad-form">
       <label>Código do comprovante
@@ -133,7 +133,7 @@ export function SadAppointmentManage({latest}:{latest:NewSadReceipt|null}) {
       <button type="button" disabled={busy||!/^[a-f0-9]{48}$/.test(receipt)||!/^[0-9]{5,20}$/.test(cms)}
         onClick={()=>void consult()}>{busy?'Consultando…':'Consultar agendamento'}</button>
       {details&&<div className="sad-receipt-result" role="status">
-        <h3>Comprovante de agendamento SAD</h3>
+        <h3>Comprovante de agendamento Estomaterapia</h3>
         <p><strong>Paciente:</strong> {details.patient_name}</p>
         <p><strong>Profissional:</strong> Juliana Teixeira Rios Camargo</p>
         <p><strong>Consulta:</strong> {dateTime(details.start)} às {time(details.end)}</p>
