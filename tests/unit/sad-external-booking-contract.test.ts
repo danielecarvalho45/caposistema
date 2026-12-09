@@ -11,8 +11,9 @@ const sql = readFileSync(resolve(root,'supabase/migrations/20261209165000_sad_ju
 
 describe('Fluxo de agendamento externo SAD — isolamento e agenda CAPO',()=>{
   it('rota SAD tem página pública própria e não passa pelo login interno',()=>{
+    expect(appProviders).toContain("window.location.pathname === '/agendamento-estomaterapia'")
     expect(appProviders).toContain("window.location.pathname === '/agendamento-sad'")
-    expect(appProviders.indexOf("'/agendamento-sad'")).toBeLessThan(appProviders.indexOf('<AccessProvider>'))
+    expect(appProviders.indexOf("'/agendamento-estomaterapia'")).toBeLessThan(appProviders.indexOf('<AccessProvider>'))
   })
   it('token via fragmento e interface sem acesso a lista de pacientes CAPO',()=>{
     expect(publicBooking).toContain('window.location.hash')
