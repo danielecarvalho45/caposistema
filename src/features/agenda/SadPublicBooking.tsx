@@ -122,7 +122,7 @@ export function SadPublicBooking() {
               <h2>1. Agenda da Juliana — segundas-feiras</h2>
               <SadMondayAgendaPicker label="Agenda da Juliana" value={date}
                 min={brazilDate()} max={brazilDate(120)}
-                onChange={(value) => { setDate(value);setSuccess('') }} />
+                onChange={(value) => { setDate(value);setSelected('');setSlots([]);setSuccess('') }} />
             </div>
             {date && !monday(date) && <p role="alert" className="sad-error">Selecione uma segunda-feira.</p>}
             <fieldset disabled={!monday(date) || loading || submitting}>
