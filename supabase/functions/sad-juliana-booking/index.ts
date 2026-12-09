@@ -45,7 +45,7 @@ Deno.serve(async (request: Request) => {
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(start))) {
     return respond({ error: "Preencha nome, CMS e horário válidos." }, 400, origin);
   }
-  const actions = ["slots", "book", "book_return", "status", "cancel", "reschedule"];
+  const actions = ["slots", "book", "book_return", "status", "cancel", "reschedule", "list", "reschedule_by_id"];
   if (!actions.includes(String(action))) {
     return respond({ error: "Operação não suportada." }, 400, origin);
   }
@@ -55,9 +55,18 @@ Deno.serve(async (request: Request) => {
       (!/^[a-f0-9]{48}$/.test(receipt) || !/^[0-9]{5,20}$/.test(cms))) {
     return respond({ error: "Informe o código do comprovante e o CMS." }, 400, origin);
   }
-  if (["reschedule", "book_return"].includes(String(action)) &&
+  if (["reschedule", "book_return", "reschedule_by_id"].includes(String(action)) &&
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(start)) {
     return respond({ error: "Selecione um horário válido em outra segunda-feira." }, 400, origin);
+  }
+  const appointmentId = typeof input.appointmentId === "string" ? input.appointmentId : "";
+  const startDate = typeof input.startDate === "string" ? input.startDate : "";
+  const endDate = typeof input.endDate === "string" ? input.endDate : "";
+  if (action === "reschedule_by_id" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(appointmentId)) {
+    return respond({ error: "Agendamento inválido." }, 400, origin);
+  }
+  if (action === "list" && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate))) {
+    return respond({ error: "Período inválido." }, 400, origin);
   }
   const db = createClient(SUPABASE_URL, SERVICE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -65,6 +74,8 @@ Deno.serve(async (request: Request) => {
   try {
     const params: Record<string, Record<string, string>> = {
       slots: { p_token: token, p_date: date },
+      list: { p_token: token, p_start_date: startDate, p_end_date: endDate },
+      reschedule_by_id: { p_token: token, p_appointment_id: appointmentId, p_new_start: start },
       book: { p_token: token, p_patient_name: String(input.name ?? "").trim(),
         p_cms: cms, p_start: start },
       book_return: { p_token: token, p_receipt: receipt, p_cms: cms, p_start: start },
@@ -75,6 +86,8 @@ Deno.serve(async (request: Request) => {
     };
     const routes: Record<string, string> = {
       slots: "sad_public_slots_for_edge",
+      list: "sad_partner_appointments_for_edge",
+      reschedule_by_id: "sad_partner_reschedule_by_id_for_edge",
       book: "sad_book_for_edge",
       book_return: "sad_book_return_for_edge",
       status: "sad_appointment_status_for_edge",
@@ -89,7 +102,7 @@ Deno.serve(async (request: Request) => {
         ? "Agendamento não localizado. Confira o comprovante e o CMS."
         : action === "cancel"
           ? "Não foi possível cancelar. Confira se a consulta ainda está agendada."
-          : action === "reschedule"
+          : ["reschedule", "reschedule_by_id"].includes(String(action))
             ? "Remarcação não concluída. Escolha outra segunda-feira e atualize os horários."
             : "Não foi possível concluir. Verifique o dia e o horário.";
       return respond({ error: invalid ? "Link SAD não autorizado ou revogado."
