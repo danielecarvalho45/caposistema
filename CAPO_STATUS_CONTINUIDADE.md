@@ -52,6 +52,14 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Infra real:** migration `20261209212500_sad_absence_followup_routed_to_partner.sql` aplicada com `success=true`; Edge `sad-juliana-booking` versão 8 ACTIVE. RPCs `sad_absences_for_edge`, `sad_absence_contact_for_edge` e `sad_absence_rebook_for_edge` são `service_role` apenas (anon/authenticated EXECUTE=false). Nenhum paciente real foi criado para teste; contagem de faltosos no momento da auditoria: 0.
 - **Teste e homologação:** testes de contrato adicionados (`tests/unit/sad-absence-routing.test.ts`); trigger/grants verificados no banco. Teste funcional real com marcação de falta, visibilidade no link, reagendamento e publicação Cloudflare ainda **pendente**. Nenhuma notificação WhatsApp/e-mail é enviada automaticamente nesta etapa.
 
+## 09/12/2026 — Regra de duração SAD alterada: todas as consultas 30 minutos
+
+- **Decisão vigente:** para Juliana/SAD às segundas-feiras, primeira consulta e retorno ocupam **um único horário oficial de 30 minutos**; a regra anterior de 60 minutos para primeira consulta está substituída. A grade oficial CAPO permanece a fonte dos horários disponíveis, sem alterar a duração de outras especialidades CAPO.
+- **Backend:** migration `20261209214500_sad_all_appointments_30_minutes.sql` aplicada com sucesso ao Supabase. `private.sad_book_core` reserva exatamente 30 minutos para ambos os tipos, mantendo os locks contra duplicidade, bloqueios, vínculos, histórico e auditabilidade. Confirmação no banco: `v_minutes:=30` e `v_end:=p_start+interval '30 minutes'` presentes; EXECUTE de `anon` e `authenticated` continua negado.
+- **Interface:** `SadPublicBooking.tsx`, `SadPartnerAppointments.tsx`, `SadAbsenceFollowups.tsx`, `SadJulianaAgendaPanel.tsx` e a tela de gestão legada `SadAppointmentManage.tsx` atualizadas para selecionar apenas um bloco de 30 minutos, com textos de 30 minutos nas duas modalidades. Inclui novos agendamentos, retornos, remarcações e reagendamento de faltosos.
+- **Dados existentes:** consulta de contagem no início da mudança indicou 0 agendamentos SAD; não foi necessária migração de horários já reservados.
+- **Testes:** contratos atualizados em `tests/unit/sad-booking-duration.test.ts` e `tests/unit/sad-external-booking-contract.test.ts`. Teste automatizado, build e homologação no link Cloudflare ainda não executados/verificados; não declarar interface publicada.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
