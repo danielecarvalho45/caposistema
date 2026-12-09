@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getSupabaseClient } from '../../lib/supabase/client'
-import { getRpcService, type AvailableAppointmentSlot } from '../../lib/supabase/rpc'
+import type { AvailableAppointmentSlot } from '../../lib/supabase/rpc'
 
 const JULIANA = 'a15e4860-82be-44cf-965c-2d76fb66c062'
 type SadItem = {
@@ -57,11 +57,12 @@ export function SadJulianaAgendaPanel({ from, to }: Readonly<{from: string; to: 
     if(!monday(date)) {setSlots([]);setChosen('');return}
     let active=true
     setSlots([]);setChosen('')
-    void getRpcService().getAvailableAppointmentSlots(JULIANA,date).then(result=>{
-      if(!active)return
-      if(result.status==='success')setSlots(result.data)
-      else setError(result.status==='error'?result.error.message:'Não há vagas nessa data.')
-    })
+    void rpc('get_sad_juliana_available_slots_for_interface',{p_date:date})
+      .then(({data,error:fail})=>{
+        if(!active)return
+        if(fail)setError(fail.message)
+        else setSlots(Array.isArray(data)?data as AvailableAppointmentSlot[]:[])
+      }).catch(()=>{if(active)setError('Falha ao consultar vagas SAD.')})
     return()=>{active=false}
   },[date])
 
