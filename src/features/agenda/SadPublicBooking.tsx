@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import './sad-public.css'
 import { SadPartnerAppointments } from './SadPartnerAppointments'
+import { SadAbsenceFollowups } from './SadAbsenceFollowups'
 import type { NewSadReceipt } from './SadAppointmentManage'
 import { SadMondayAgendaPicker } from './SadMondayAgendaPicker'
 
@@ -243,6 +244,7 @@ export function SadPublicBooking() {
         <p>Guarde este código e o CMS. O comprovante não é recuperado publicamente.</p>
       </section>}
       <SadPartnerAppointments latest={receipt} />
+      <SadAbsenceFollowups />
       <footer>Secretaria Municipal de Saúde de Pouso Alegre – MG<br/>
         Juntos construindo um mundo melhor.</footer>
     </main>
