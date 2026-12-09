@@ -62,7 +62,7 @@ export function SadLinkManagement() {
     ]).then(([status, details]) => {
       if (!mounted) return
       if (status.error || details.error) {
-        setError('Não foi possível consultar o link ou o cadastro Serviço de Estomaterapia.')
+        setError('Não foi possível consultar o link ou o cadastro do Serviço de Estomaterapia.')
         return
       }
       setActive(Boolean((status.data as { active?: boolean } | null)?.active))
@@ -78,7 +78,7 @@ export function SadLinkManagement() {
         })
         setSaved(Boolean(values.scheduler_name && values.coordinator_name))
       }
-    }).catch(() => { if (mounted) setError('Falha ao carregar o cadastro Serviço de Estomaterapia.') })
+    }).catch(() => { if (mounted) setError('Falha ao carregar o cadastro do Serviço de Estomaterapia.') })
     return () => { mounted = false }
   }, [])
 
@@ -115,7 +115,7 @@ export function SadLinkManagement() {
       setContacts({ scheduler_name: scheduler, coordinator_name: coordinator,
         phone_1: p1, phone_2: p2, email_1: e1, email_2: e2 })
       setSaved(true)
-      setFeedback('Contatos e responsáveis Serviço de Estomaterapia salvos.')
+      setFeedback('Contatos e responsáveis do Serviço de Estomaterapia salvos.')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Falha ao salvar contatos Serviço de Estomaterapia.')
     } finally { setBusy(false) }
@@ -130,17 +130,17 @@ export function SadLinkManagement() {
     try {
       const { data, error: fail } = await rpc('issue_sad_juliana_link_for_interface')
       if (fail || typeof data !== 'string' || !/^[a-f0-9]{64}$/.test(data))
-        throw Error(fail?.message || 'O link Serviço de Estomaterapia não foi gerado.')
+        throw Error(fail?.message || 'O link do Serviço de Estomaterapia não foi gerado.')
       setLink(`${window.location.origin}/agendamento-estomaterapia#${data}`)
       setActive(true)
       setFeedback('Link gerado. Use os botões de WhatsApp/e-mail ou copie o endereço nesta sessão.')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Falha ao gerar link Serviço de Estomaterapia.')
+      setError(reason instanceof Error ? reason.message : 'Falha ao gerar link do Serviço de Estomaterapia.')
     } finally { setBusy(false) }
   }
 
   async function revoke() {
-    if (!window.confirm('Revogar o link Serviço de Estomaterapia atual? O estabelecimento perderá acesso a novos agendamentos.')) return
+    if (!window.confirm('Revogar o link do Serviço de Estomaterapia atual? O estabelecimento perderá acesso a novos agendamentos.')) return
     setBusy(true); setError(''); setFeedback('')
     try {
       const { error: fail } = await rpc('revoke_sad_juliana_link_for_interface')
@@ -148,7 +148,7 @@ export function SadLinkManagement() {
       setLink(''); setActive(false)
       setFeedback('Link revogado. Os agendamentos existentes permanecem preservados.')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Falha ao revogar link Serviço de Estomaterapia.')
+      setError(reason instanceof Error ? reason.message : 'Falha ao revogar link do Serviço de Estomaterapia.')
     } finally { setBusy(false) }
   }
 
@@ -168,12 +168,12 @@ export function SadLinkManagement() {
   }
 
   return <section className="reports-card" aria-label="Gerenciamento do link de agendamento externo Serviço de Estomaterapia">
-    <h3>Agendamento externo Serviço de Estomaterapia — Nutrição / Juliana</h3>
+    <h3>Agendamento externo — Serviço de Estomaterapia — Nutrição / Juliana</h3>
     <p>Cadastre os responsáveis e até dois números de WhatsApp e dois e-mails.
       Gere o link permanente, copie-o e abra a mensagem pronta para cada destinatário.</p>
     <p><strong>Estado do link:</strong> {active===null?'Consultando…':active?'Ativo':'Sem link ativo'}</p>
     <div className="reports-filters">
-      <label>Profissional responsável pelos agendamentos Serviço de Estomaterapia *
+      <label>Profissional responsável pelos agendamentos do Serviço de Estomaterapia *
         <input value={contacts.scheduler_name} maxLength={160}
           placeholder="Nome completo" onChange={event=>edit('scheduler_name',event.target.value)} />
       </label>
@@ -203,15 +203,15 @@ export function SadLinkManagement() {
         {busy?'Salvando…':'Salvar responsáveis e contatos'}
       </button>
       {active===false && <button type="button" disabled={busy || !saved || !hasRecipients}
-        onClick={()=>void issue()}>{busy?'Gerando…':'Gerar link Serviço de Estomaterapia'}</button>}
+        onClick={()=>void issue()}>{busy?'Gerando…':'Gerar link do Serviço de Estomaterapia'}</button>}
       {active===true && <button type="button" disabled={busy}
-        onClick={()=>void revoke()}>Revogar link Serviço de Estomaterapia</button>}
+        onClick={()=>void revoke()}>Revogar link do Serviço de Estomaterapia</button>}
     </div>
     {link && <div className="reports-card">
       <h4>Compartilhar link com o Serviço de Estomaterapia</h4>
       <p>Link exclusivo gerado nesta sessão. Os botões abrem o WhatsApp ou e-mail com a
         mensagem preenchida; confira o destinatário e confirme o envio no aplicativo.</p>
-      <label>Link de agendamento Serviço de Estomaterapia
+      <label>Link de agendamento do Serviço de Estomaterapia
         <input type="text" readOnly value={link} style={{width:'100%'}} />
       </label>
       <div className="reports-export-actions">
