@@ -45,7 +45,7 @@ Deno.serve(async (request: Request) => {
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(start))) {
     return respond({ error: "Preencha nome, CMS e horário válidos." }, 400, origin);
   }
-  const actions = ["slots", "book", "book_return", "status", "cancel", "reschedule", "list", "reschedule_by_id", "cancel_by_id"];
+  const actions = ["slots", "book", "book_return", "status", "cancel", "reschedule", "list", "reschedule_by_id", "cancel_by_id", "absences", "absence_contact", "absence_rebook"];
   if (!actions.includes(String(action))) {
     return respond({ error: "Operação não suportada." }, 400, origin);
   }
@@ -55,14 +55,14 @@ Deno.serve(async (request: Request) => {
       (!/^[a-f0-9]{48}$/.test(receipt) || !/^[0-9]{5,20}$/.test(cms))) {
     return respond({ error: "Informe o código do comprovante e o CMS." }, 400, origin);
   }
-  if (["reschedule", "book_return", "reschedule_by_id"].includes(String(action)) &&
+  if (["reschedule", "book_return", "reschedule_by_id", "absence_rebook"].includes(String(action)) &&
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(start)) {
     return respond({ error: "Selecione um horário válido em outra segunda-feira." }, 400, origin);
   }
   const appointmentId = typeof input.appointmentId === "string" ? input.appointmentId : "";
   const startDate = typeof input.startDate === "string" ? input.startDate : "";
   const endDate = typeof input.endDate === "string" ? input.endDate : "";
-  if (["reschedule_by_id", "cancel_by_id"].includes(String(action)) && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(appointmentId)) {
+  if (["reschedule_by_id", "cancel_by_id", "absence_contact", "absence_rebook"].includes(String(action)) && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(appointmentId)) {
     return respond({ error: "Agendamento inválido." }, 400, origin);
   }
   if (action === "list" && (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate))) {
@@ -77,6 +77,9 @@ Deno.serve(async (request: Request) => {
       list: { p_token: token, p_start_date: startDate, p_end_date: endDate },
       reschedule_by_id: { p_token: token, p_appointment_id: appointmentId, p_new_start: start },
       cancel_by_id: { p_token: token, p_appointment_id: appointmentId },
+      absences: { p_token: token },
+      absence_contact: { p_token: token, p_appointment_id: appointmentId },
+      absence_rebook: { p_token: token, p_appointment_id: appointmentId, p_new_start: start },
       book: { p_token: token, p_patient_name: String(input.name ?? "").trim(),
         p_cms: cms, p_start: start },
       book_return: { p_token: token, p_receipt: receipt, p_cms: cms, p_start: start },
@@ -90,6 +93,9 @@ Deno.serve(async (request: Request) => {
       list: "sad_partner_appointments_for_edge",
       reschedule_by_id: "sad_partner_reschedule_by_id_for_edge",
       cancel_by_id: "sad_partner_cancel_by_id_for_edge",
+      absences: "sad_absences_for_edge",
+      absence_contact: "sad_absence_contact_for_edge",
+      absence_rebook: "sad_absence_rebook_for_edge",
       book: "sad_book_for_edge",
       book_return: "sad_book_return_for_edge",
       status: "sad_appointment_status_for_edge",
