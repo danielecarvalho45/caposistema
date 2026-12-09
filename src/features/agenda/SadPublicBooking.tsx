@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import './sad-public.css'
-import { SadAppointmentManage, type NewSadReceipt } from './SadAppointmentManage'
+import { SadPartnerAppointments } from './SadPartnerAppointments'
+import type { NewSadReceipt } from './SadAppointmentManage'
 import { SadMondayAgendaPicker } from './SadMondayAgendaPicker'
 
 // Link revogável do parceiro: o segredo fica no fragmento, fora da requisição HTTP.
@@ -241,7 +242,7 @@ export function SadPublicBooking() {
         </button>
         <p>Guarde este código e o CMS. O comprovante não é recuperado publicamente.</p>
       </section>}
-      <SadAppointmentManage latest={receipt} />
+      <SadPartnerAppointments latest={receipt} />
       <footer>Secretaria Municipal de Saúde de Pouso Alegre – MG<br/>
         Juntos construindo um mundo melhor.</footer>
     </main>
