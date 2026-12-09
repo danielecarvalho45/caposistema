@@ -84,12 +84,7 @@ export function SadJulianaAgendaPanel({ from, to }: Readonly<{from: string; to: 
   }
 
   const selectedItem=items.find(item=>item.id===source)
-  const rescheduleFirst=mode==='reschedule' && selectedItem?.kind==='primeira_consulta'
-  const selectableSlots=slots.filter(slot=>!rescheduleFirst ||
-    slot.duration_minutes===60 ||
-    (slot.duration_minutes===30 && slots.some(next=>
-      next.slot_start===slot.slot_end &&
-      Date.parse(next.slot_end)-Date.parse(slot.slot_start)===60*60000)))
+  const selectableSlots=slots.filter(slot=>slot.duration_minutes===30)
 
   async function bookReturn() {
     if(!source||!chosen||busy||(mode==='reschedule'&&reason.trim().length<3))return
@@ -151,11 +146,11 @@ export function SadJulianaAgendaPanel({ from, to }: Readonly<{from: string; to: 
         <input type="date" value={date} onChange={e=>setDate(e.target.value)}/>
       </label>
       {date&&!monday(date)&&<p role="alert">Atendimentos SAD são agendados somente às segundas-feiras.</p>}
-      <label>Horários disponíveis ({rescheduleFirst?'60':'30'} minutos)
+      <label>Horários disponíveis (30 minutos)
         <select value={chosen} onChange={e=>setChosen(e.target.value)}
           disabled={!monday(date)||busy}>
           <option value="">Selecione uma vaga livre</option>
-          {selectableSlots.filter(s=>s.duration_minutes===30||s.duration_minutes===60).map(s=>
+          {selectableSlots.map(s=>
             <option key={s.slot_start} value={s.slot_start}>
               {time(s.slot_start)}–{time(s.slot_end)}
             </option>)}
