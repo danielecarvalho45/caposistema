@@ -45,7 +45,7 @@ Deno.serve(async (request: Request) => {
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(start))) {
     return respond({ error: "Preencha nome, CMS e horário válidos." }, 400, origin);
   }
-  const actions = ["slots", "book", "book_return", "status", "cancel", "reschedule", "list", "reschedule_by_id"];
+  const actions = ["slots", "book", "book_return", "status", "cancel", "reschedule", "list", "reschedule_by_id", "cancel_by_id"];
   if (!actions.includes(String(action))) {
     return respond({ error: "Operação não suportada." }, 400, origin);
   }
@@ -62,7 +62,7 @@ Deno.serve(async (request: Request) => {
   const appointmentId = typeof input.appointmentId === "string" ? input.appointmentId : "";
   const startDate = typeof input.startDate === "string" ? input.startDate : "";
   const endDate = typeof input.endDate === "string" ? input.endDate : "";
-  if (action === "reschedule_by_id" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(appointmentId)) {
+  if (["reschedule_by_id", "cancel_by_id"].includes(String(action)) && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(appointmentId)) {
     return respond({ error: "Agendamento inválido." }, 400, origin);
   }
   if (action === "list" && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate))) {
@@ -76,6 +76,7 @@ Deno.serve(async (request: Request) => {
       slots: { p_token: token, p_date: date },
       list: { p_token: token, p_start_date: startDate, p_end_date: endDate },
       reschedule_by_id: { p_token: token, p_appointment_id: appointmentId, p_new_start: start },
+      cancel_by_id: { p_token: token, p_appointment_id: appointmentId },
       book: { p_token: token, p_patient_name: String(input.name ?? "").trim(),
         p_cms: cms, p_start: start },
       book_return: { p_token: token, p_receipt: receipt, p_cms: cms, p_start: start },
@@ -88,6 +89,7 @@ Deno.serve(async (request: Request) => {
       slots: "sad_public_slots_for_edge",
       list: "sad_partner_appointments_for_edge",
       reschedule_by_id: "sad_partner_reschedule_by_id_for_edge",
+      cancel_by_id: "sad_partner_cancel_by_id_for_edge",
       book: "sad_book_for_edge",
       book_return: "sad_book_return_for_edge",
       status: "sad_appointment_status_for_edge",
