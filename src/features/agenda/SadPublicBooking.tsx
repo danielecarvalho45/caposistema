@@ -75,10 +75,7 @@ export function SadPublicBooking() {
         if (!active || current !== requestId) return
         const available = Array.isArray(response.slots) ? response.slots as Slot[] : []
         setSlots(available)
-        const eligible = available.filter(slot =>
-          slot.minutes === 30 && (kind === 'retorno' || available.some(next =>
-            next.minutes === 30 && next.start === slot.end &&
-            Date.parse(next.end) - Date.parse(slot.start) === 60 * 60000)))
+        const eligible = available.filter(slot => slot.minutes === 30)
         setSelected(previous => eligible.some(slot => slot.start === previous) ? previous : '')
         setError('')
       } catch (reason) {
@@ -106,11 +103,8 @@ export function SadPublicBooking() {
     }
   }, [date, kind])
 
-  // Grade oficial de 30 min: primeira consulta consome duas vagas contíguas, retorno uma.
-  const eligibleSlots = slots.filter((slot) =>
-    slot.minutes === 30 && (kind === 'retorno' || slots.some((next) =>
-      next.minutes === 30 && next.start === slot.end &&
-      Date.parse(next.end) - Date.parse(slot.start) === 60 * 60000)))
+  // Grade oficial: todas as consultas SAD ocupam um horário de 30 minutos.
+  const eligibleSlots = slots.filter((slot) => slot.minutes === 30)
 
   async function book(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -128,7 +122,7 @@ export function SadPublicBooking() {
         throw new Error('A consulta foi processada, mas o comprovante não foi retornado. Contate o CAPO antes de repetir o agendamento.')
       }
       setReceipt({ code: result.receipt, cms })
-      setSuccess(`${kind === 'retorno' ? 'Retorno SAD (30 minutos)' : 'Primeira consulta SAD (60 minutos)'} registrado na agenda CAPO em ${date.split('-').reverse().join('/')} às ${time(selected)}. Guarde o novo comprovante abaixo.`)
+      setSuccess(`${kind === 'retorno' ? 'Retorno SAD (30 minutos)' : 'Primeira consulta SAD (30 minutos)'} registrado na agenda CAPO em ${date.split('-').reverse().join('/')} às ${time(selected)}. Guarde o novo comprovante abaixo.`)
       setName('')
       setPreviousReceipt('')
       setCms('')
@@ -175,7 +169,7 @@ export function SadPublicBooking() {
               <legend>1. Tipo de consulta</legend>
               <label><input type="radio" name="sad-kind" checked={kind === 'primeira_consulta'}
                 onChange={() => { setKind('primeira_consulta');setSelected('');setReceipt(null);setSuccess('') }} />
-                Primeira consulta — 60 minutos (2 horários de 30)</label>
+                Primeira consulta — 30 minutos (1 horário)</label>
               <label><input type="radio" name="sad-kind" checked={kind === 'retorno'}
                 onChange={() => { setKind('retorno');setSelected('');setReceipt(null);setSuccess('') }} />
                 Retorno — 30 minutos (1 horário)</label>
@@ -191,14 +185,14 @@ export function SadPublicBooking() {
             </div>
             {date && !monday(date) && <p role="alert" className="sad-error">Selecione uma segunda-feira.</p>}
             <fieldset disabled={!monday(date) || loading || submitting}>
-              <legend>3. Horários disponíveis — {kind === 'retorno' ? 'retorno (30 minutos)' : 'primeira consulta (60 minutos)'}</legend>
+              <legend>3. Horários disponíveis — {kind === 'retorno' ? 'retorno (30 minutos)' : 'primeira consulta (30 minutos)'}</legend>
               {loading ? <p>Consultando a agenda oficial…</p> : (
                 <div className="sad-slots">
                   {eligibleSlots.map((slot) => (
                     <label key={slot.start} className={selected===slot.start?'sad-slot is-active':'sad-slot'}>
                       <input type="radio" name="slot" value={slot.start} checked={selected===slot.start}
                         onChange={() => setSelected(slot.start)} />
-                      {time(slot.start)}–{time(new Date(Date.parse(slot.start)+(kind === 'retorno' ? 30 : 60)*60000).toISOString())}
+                      {time(slot.start)}–{time(new Date(Date.parse(slot.start)+30*60000).toISOString())}
                     </label>
                   ))}
                   {monday(date) && !loading && eligibleSlots.length===0 &&
@@ -229,7 +223,7 @@ export function SadPublicBooking() {
             <button type="submit" disabled={!selected||!/^[0-9]{5,20}$/.test(cms)||submitting||
               (kind === 'primeira_consulta' && name.trim().length < 3)||
               (kind === 'retorno' && !/^[a-f0-9]{48}$/.test(previousReceipt))}>
-              {submitting ? 'Confirmando…' : kind === 'retorno' ? 'Confirmar retorno SAD (30 min)' : 'Confirmar primeira consulta SAD (60 min)'}
+              {submitting ? 'Confirmando…' : kind === 'retorno' ? 'Confirmar retorno SAD (30 min)' : 'Confirmar primeira consulta SAD (30 min)'}
             </button>
             <small>Os retornos são vinculados a um atendimento SAD confirmado e usam a mesma agenda oficial da Juliana.</small>
           </form>
