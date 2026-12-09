@@ -177,7 +177,7 @@ export function SadPartnerAppointments({ latest }: { latest: { code: string; cms
 
   return <section className="sad-card sad-manage" aria-labelledby="sad-partner-list">
     <div className="sad-heading">
-      <h2 id="sad-partner-list">Pacientes agendados — Administrativo Serviço de Estomaterapia</h2>
+      <h2 id="sad-partner-list">Pacientes agendados — Administrativo do Serviço de Estomaterapia</h2>
       <p>Agenda da Juliana · Consulte os pacientes e use o ícone para remarcar.</p>
     </div>
     <div className="sad-partner-period">
@@ -194,7 +194,7 @@ export function SadPartnerAppointments({ latest }: { latest: { code: string; cms
     </div>
     {message && <p className="sad-success" role="status">{message}</p>}
     {error && <p className="sad-error" role="alert">{error}</p>}
-    {loading ? <p>Consultando pacientes Serviço de Estomaterapia agendados…</p> :
+    {loading ? <p>Consultando pacientes do Serviço de Estomaterapia agendados…</p> :
       items.length === 0 ? <p>Nenhum paciente agendado no período selecionado.</p> :
       <div className="sad-partner-table-wrap">
         <table className="sad-partner-table">
@@ -254,7 +254,7 @@ export function SadPartnerAppointments({ latest }: { latest: { code: string; cms
         </div>
       </div>
     </div>}
-    <p className="sad-privacy">Lista operacional restrita aos pacientes Serviço de Estomaterapia da Juliana.
+    <p className="sad-privacy">Lista operacional restrita aos pacientes do Serviço de Estomaterapia da Juliana.
       Este link deve ser compartilhado somente com o Administrativo autorizado do Serviço de Estomaterapia.</p>
   </section>
 }
