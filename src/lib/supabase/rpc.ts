@@ -4296,6 +4296,10 @@ export function createSupabaseTransport(
               ? args.p_professional_id
               : undefined,
         })
+      case 'get_professional_weekly_schedule_report_for_interface':
+        return client.rpc(operation, {
+          p_reference_date: String(args?.p_reference_date ?? ''),
+        })
       case 'get_agenda_schedule_grid_for_interface':
         return client.rpc(operation, {
           p_start_date: String(args?.p_start_date ?? ''),
