@@ -51,7 +51,7 @@ export function ProfessionalHoursPdfReport({
       document.body.appendChild(link)
       link.click()
       link.remove()
-      URL.revokeObjectURL(url)
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
       setFeedback(`PDF gerado com ${new Set(schedules.map((row) => row.professional_name)).size} profissionais e ${schedules.length} configurações vigentes.`)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Não foi possível gerar o PDF.')
