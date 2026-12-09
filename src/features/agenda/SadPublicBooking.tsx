@@ -39,6 +39,8 @@ async function callSad(input: Record<string, unknown>): Promise<Record<string, u
 }
 
 export function SadPublicBooking() {
+  const [kind, setKind] = useState<'primeira_consulta' | 'retorno'>('primeira_consulta')
+  const [previousReceipt, setPreviousReceipt] = useState('')
   const [date, setDate] = useState('')
   const [slots, setSlots] = useState<Slot[]>([])
   const [selected, setSelected] = useState('')
@@ -67,26 +69,31 @@ export function SadPublicBooking() {
     return () => { active = false }
   }, [date])
 
-  // Na Nutrição a primeira consulta exige dois horários contíguos de 30 min.
-  const firstConsultationSlots = slots.filter((slot) =>
-    slot.minutes === 60 ||
-    (slot.minutes === 30 && slots.some((next) =>
-      next.start === slot.end && Date.parse(next.end) - Date.parse(slot.start) === 60 * 60000)))
+  // Grade oficial de 30 min: primeira consulta consome duas vagas contíguas, retorno uma.
+  const eligibleSlots = slots.filter((slot) =>
+    slot.minutes === 30 && (kind === 'retorno' || slots.some((next) =>
+      next.minutes === 30 && next.start === slot.end &&
+      Date.parse(next.end) - Date.parse(slot.start) === 60 * 60000)))
 
   async function book(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!selected || !monday(date) || !name.trim() || !/^[0-9]{5,20}$/.test(cms)) return
+    if (!selected || !monday(date) || !/^[0-9]{5,20}$/.test(cms) ||
+      (kind === 'primeira_consulta' && name.trim().length < 3) ||
+      (kind === 'retorno' && !/^[a-f0-9]{48}$/.test(previousReceipt))) return
     setSubmitting(true)
     setError('')
     setSuccess('')
     try {
-      const result = await callSad({ action: 'book', start: selected, name: name.trim(), cms })
+      const result = await callSad(kind === 'primeira_consulta'
+        ? { action: 'book', start: selected, name: name.trim(), cms }
+        : { action: 'book_return', start: selected, receipt: previousReceipt, cms })
       if (typeof result.receipt !== 'string' || !/^[a-f0-9]{48}$/.test(result.receipt)) {
         throw new Error('A consulta foi processada, mas o comprovante não foi retornado. Contate o CAPO antes de repetir o agendamento.')
       }
       setReceipt({ code: result.receipt, cms })
-      setSuccess(`Primeira consulta SAD registrada na agenda CAPO em ${date.split('-').reverse().join('/')} às ${time(selected)}. Guarde o código do comprovante abaixo para consultar, cancelar ou remarcar.`)
+      setSuccess(`${kind === 'retorno' ? 'Retorno SAD (30 minutos)' : 'Primeira consulta SAD (60 minutos)'} registrado na agenda CAPO em ${date.split('-').reverse().join('/')} às ${time(selected)}. Guarde o novo comprovante abaixo.`)
       setName('')
+      setPreviousReceipt('')
       setCms('')
       setSelected('')
       const response = await callSad({ action: 'slots', date })
@@ -118,47 +125,67 @@ export function SadPublicBooking() {
           <p role="alert" className="sad-error">Link inválido. Solicite novo endereço à equipe CAPO.</p>
         ) : (
           <form onSubmit={(event) => void book(event)} className="sad-form">
+            <fieldset className="sad-kind-selector">
+              <legend>1. Tipo de consulta</legend>
+              <label><input type="radio" name="sad-kind" checked={kind === 'primeira_consulta'}
+                onChange={() => { setKind('primeira_consulta');setSelected('');setReceipt(null);setSuccess('') }} />
+                Primeira consulta — 60 minutos (2 horários de 30)</label>
+              <label><input type="radio" name="sad-kind" checked={kind === 'retorno'}
+                onChange={() => { setKind('retorno');setSelected('');setReceipt(null);setSuccess('') }} />
+                Retorno — 30 minutos (1 horário)</label>
+            </fieldset>
+            {kind === 'retorno' && <p className="sad-privacy">
+              Para solicitar retorno, utilize o comprovante de um atendimento SAD anterior confirmado.
+            </p>}
             <div className="sad-agenda-selection">
-              <h2>1. Agenda da Juliana — segundas-feiras</h2>
+              <h2>2. Agenda da Juliana — segundas-feiras</h2>
               <SadMondayAgendaPicker label="Agenda da Juliana" value={date}
                 min={brazilDate()} max={brazilDate(120)}
                 onChange={(value) => { setDate(value);setSelected('');setSlots([]);setSuccess('') }} />
             </div>
             {date && !monday(date) && <p role="alert" className="sad-error">Selecione uma segunda-feira.</p>}
             <fieldset disabled={!monday(date) || loading || submitting}>
-              <legend>2. Horários disponíveis para primeira consulta (60 minutos)</legend>
+              <legend>3. Horários disponíveis — {kind === 'retorno' ? 'retorno (30 minutos)' : 'primeira consulta (60 minutos)'}</legend>
               {loading ? <p>Consultando a agenda oficial…</p> : (
                 <div className="sad-slots">
-                  {firstConsultationSlots.map((slot) => (
+                  {eligibleSlots.map((slot) => (
                     <label key={slot.start} className={selected===slot.start?'sad-slot is-active':'sad-slot'}>
                       <input type="radio" name="slot" value={slot.start} checked={selected===slot.start}
                         onChange={() => setSelected(slot.start)} />
-                      {time(slot.start)}–{time(new Date(Date.parse(slot.start)+60*60000).toISOString())}
+                      {time(slot.start)}–{time(new Date(Date.parse(slot.start)+(kind === 'retorno' ? 30 : 60)*60000).toISOString())}
                     </label>
                   ))}
-                  {monday(date) && !loading && firstConsultationSlots.length===0 &&
-                    <p>Não há horário livre para primeira consulta nesta segunda-feira.</p>}
+                  {monday(date) && !loading && eligibleSlots.length===0 &&
+                    <p>Não há horários livres para {kind === 'retorno' ? 'retorno' : 'primeira consulta'} nesta segunda-feira.</p>}
                 </div>
               )}
             </fieldset>
-            <label>3. Nome completo do paciente
+            {kind === 'primeira_consulta' && <label>4. Nome completo do paciente
               <input type="text" autoComplete="off" required maxLength={160} minLength={3}
                 value={name} onChange={(event) => setName(event.target.value)}
                 placeholder="Nome completo" />
-            </label>
-            <label>4. Número do CMS
+            </label>}
+            <label>{kind === 'retorno' ? '4. CMS do paciente do retorno' : '5. Número do CMS'}
               <input type="text" autoComplete="off" inputMode="numeric" required pattern="[0-9]{5,20}"
                 value={cms} onChange={(event) => setCms(event.target.value.replace(/\D/g,''))}
                 placeholder="Número do Cartão Municipal de Saúde" />
             </label>
+            {kind === 'retorno' && <label>5. Código do comprovante anterior
+              <input type="text" autoComplete="off" maxLength={48} required
+                value={previousReceipt}
+                onChange={event => setPreviousReceipt(event.target.value.toLowerCase().replace(/[^0-9a-f]/g,''))}
+                placeholder="Comprovante do atendimento SAD confirmado" />
+            </label>}
             <p className="sad-privacy">O paciente será identificado exclusivamente como SAD.
               Não será criado cadastro de paciente no CAPO.</p>
             {error && <p className="sad-error" role="alert">{error}</p>}
             {success && <p className="sad-success" role="status">{success}</p>}
-            <button type="submit" disabled={!selected||!name.trim()||!/^[0-9]{5,20}$/.test(cms)||submitting}>
-              {submitting ? 'Confirmando…' : 'Confirmar agendamento SAD'}
+            <button type="submit" disabled={!selected||!/^[0-9]{5,20}$/.test(cms)||submitting||
+              (kind === 'primeira_consulta' && name.trim().length < 3)||
+              (kind === 'retorno' && !/^[a-f0-9]{48}$/.test(previousReceipt))}>
+              {submitting ? 'Confirmando…' : kind === 'retorno' ? 'Confirmar retorno SAD (30 min)' : 'Confirmar primeira consulta SAD (60 min)'}
             </button>
-            <small>Os retornos serão realizados pela nutricionista Juliana em sua agenda oficial.</small>
+            <small>Os retornos são vinculados a um atendimento SAD confirmado e usam a mesma agenda oficial da Juliana.</small>
           </form>
         )}
       </section>
