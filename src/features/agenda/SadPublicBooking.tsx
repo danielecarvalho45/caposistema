@@ -56,18 +56,53 @@ export function SadPublicBooking() {
     document.title = 'CAPO — Agendamento externo SAD | Nutrição'
     if (!date || !monday(date) || !/^[a-f0-9]{64}$/.test(token)) return
     let active = true
+    let requestId = 0
+    let firstLoad = true
     setLoading(true)
     setSlots([])
     setSelected('')
     setError('')
-    void callSad({ action: 'slots', date }).then((response) => {
-      if (!active) return
-      setSlots(Array.isArray(response.slots) ? response.slots as Slot[] : [])
-    }).catch((reason: unknown) => {
-      if (active) setError(reason instanceof Error ? reason.message : 'Não foi possível consultar vagas.')
-    }).finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [date])
+
+    // A disponibilidade pode mudar em outro navegador ou no CAPO interno.
+    async function refreshSlots() {
+      if (document.visibilityState === 'hidden') return
+      const current = ++requestId
+      if (firstLoad) setLoading(true)
+      try {
+        const response = await callSad({ action: 'slots', date })
+        if (!active || current !== requestId) return
+        const available = Array.isArray(response.slots) ? response.slots as Slot[] : []
+        setSlots(available)
+        const eligible = available.filter(slot =>
+          slot.minutes === 30 && (kind === 'retorno' || available.some(next =>
+            next.minutes === 30 && next.start === slot.end &&
+            Date.parse(next.end) - Date.parse(slot.start) === 60 * 60000)))
+        setSelected(previous => eligible.some(slot => slot.start === previous) ? previous : '')
+        setError('')
+      } catch (reason) {
+        if (!active || current !== requestId) return
+        // Nunca manter vagas antigas visíveis se a consulta mais recente falhar.
+        setSlots([])
+        setSelected('')
+        setError(reason instanceof Error ? reason.message : 'Não foi possível atualizar vagas.')
+      } finally {
+        if (active && current === requestId) {
+          firstLoad = false
+          setLoading(false)
+        }
+      }
+    }
+
+    void refreshSlots()
+    const interval = window.setInterval(() => { void refreshSlots() }, 30000)
+    const onFocus = () => { void refreshSlots() }
+    window.addEventListener('focus', onFocus)
+    return () => {
+      active = false
+      window.clearInterval(interval)
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [date, kind])
 
   // Grade oficial de 30 min: primeira consulta consome duas vagas contíguas, retorno uma.
   const eligibleSlots = slots.filter((slot) =>
@@ -99,6 +134,15 @@ export function SadPublicBooking() {
       const response = await callSad({ action: 'slots', date })
       setSlots(Array.isArray(response.slots) ? response.slots as Slot[] : [])
     } catch (reason) {
+      // Um conflito em outra sessão invalida a seleção até atualizar a agenda real.
+      setSelected('')
+      setSlots([])
+      try {
+        const updated = await callSad({ action: 'slots', date })
+        setSlots(Array.isArray(updated.slots) ? updated.slots as Slot[] : [])
+      } catch {
+        // Mantém a grade vazia caso a atualização não esteja disponível.
+      }
       setError(reason instanceof Error ? reason.message : 'Falha ao agendar. Atualize a lista.')
     } finally {
       setSubmitting(false)
