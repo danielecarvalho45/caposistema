@@ -42,4 +42,18 @@ describe('PDF da agenda semanal dos profissionais', () => {
     const lines = professionalHoursReportLines('2027-01-01', [])
     expect(lines.join(' ')).toContain('Nenhuma agenda semanal vigente')
   })
+  it('usa compositor institucional A4 com faixas de Transporte/Nutrição e título CAPO', async () => {
+    const blob = buildProfessionalHoursPdf('2027-01-01', [agenda], 'Gestor de Teste', 'Gestor')
+    const content = await blob.text()
+    expect(content).toContain('/MediaBox [0 0 595 842]')
+    expect(content).toContain('/Logo')
+    expect(content).toContain('RELATÓRIO DE DIAS E HORÁRIOS DE ATENDIMENTO')
+    expect(content).toContain('Especialidade:')
+    expect(content).toContain('Dias da semana:')
+    expect(content).toContain('Café / intervalo:')
+    expect(content).toContain('Alimentação / almoço:')
+    expect(content).toContain('Documento gerado em:')
+    expect(content).toContain('Página 1 de')
+  })
+
 })
