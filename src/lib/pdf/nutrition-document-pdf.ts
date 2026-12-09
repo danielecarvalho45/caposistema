@@ -226,14 +226,20 @@ function layoutPages(document: NutritionDocument): Page[] {
   return pages
 }
 
-export function buildNutritionDocumentPdf(document: NutritionDocument): Blob {
+export type NutritionPdfMunicipalLogo = Readonly<{ bytes: Uint8Array; width: number; height: number }>
+
+/** Opção restrita ao fluxo Estomaterapia. A emissão CAPO sem opções fica inalterada. */
+export function buildNutritionDocumentPdf(document: NutritionDocument, municipalLogo?: NutritionPdfMunicipalLogo): Blob {
   const pages = layoutPages(document)
   const generatedAt = new Date().toLocaleString('pt-BR', {
     timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit', hour12: false,
   }).replace(',', ' às')
-  const logo = getCapoDocumentLogoJpeg()
-  const logoHeight = 505 * CAPO_DOCUMENT_LOGO_HEIGHT / CAPO_DOCUMENT_LOGO_WIDTH
+  const logo = municipalLogo?.bytes ?? getCapoDocumentLogoJpeg()
+  const logoWidth = municipalLogo?.width ?? CAPO_DOCUMENT_LOGO_WIDTH
+  const logoPixelsHeight = municipalLogo?.height ?? CAPO_DOCUMENT_LOGO_HEIGHT
+  const displayWidth = municipalLogo ? 190 : 505
+  const logoHeight = displayWidth * logoPixelsHeight / logoWidth
   const pageIds = pages.map((_, i) => 6 + 2 * i)
   const objects: Uint8Array[] = [
     encode('<< /Type /Catalog /Pages 2 0 R >>'),
@@ -241,8 +247,8 @@ export function buildNutritionDocumentPdf(document: NutritionDocument): Blob {
     encode('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),
     encode('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'),
     concat([
-      encode('<< /Type /XObject /Subtype /Image /Width ' + CAPO_DOCUMENT_LOGO_WIDTH +
-        ' /Height ' + CAPO_DOCUMENT_LOGO_HEIGHT +
+      encode('<< /Type /XObject /Subtype /Image /Width ' + logoWidth +
+        ' /Height ' + logoPixelsHeight +
         ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + logo.length + ' >>\nstream\n'),
       logo, encode('\nendstream'),
     ]),
@@ -261,8 +267,12 @@ export function buildNutritionDocumentPdf(document: NutritionDocument): Blob {
     const rules = page.rules.map(y => '0.66 0.72 0.78 RG\n0.6 w\n55 ' + y + ' m\n540 ' + y + ' l\nS\n').join('')
     const footer = 'Página ' + (index + 1) + ' de ' + pages.length
     const content = [
-      'q\n505 0 0 ' + logoHeight.toFixed(2) + ' 45 745 cm\n/Logo Do\nQ\n',
-      'q\n1 1 1 rg\n220 789 158 31 re f\nQ\nBT\n/F1 8 Tf\n0 0.27 0.53 rg\n241 807 Td\n(CENTRO DE APOIO AO) Tj\n0 -11 Td\n(PACIENTE ONCOLÓGICO) Tj\nET\n',
+      municipalLogo
+        ? 'q\n' + displayWidth + ' 0 0 ' + logoHeight.toFixed(2) +
+          ' ' + ((PAGE_WIDTH - displayWidth) / 2).toFixed(2) + ' 745 cm\n/Logo Do\nQ\n'
+        : 'q\n505 0 0 ' + logoHeight.toFixed(2) + ' 45 745 cm\n/Logo Do\nQ\n',
+      municipalLogo ? '' :
+        'q\n1 1 1 rg\n220 789 158 31 re f\nQ\nBT\n/F1 8 Tf\n0 0.27 0.53 rg\n241 807 Td\n(CENTRO DE APOIO AO) Tj\n0 -11 Td\n(PACIENTE ONCOLÓGICO) Tj\nET\n',
       bands, lines, rules,
       'q\n0.80 0.89 0.89 RG\n0.5 w\n55 45 m 540 45 l S\nQ\n',
       'BT\n/F1 8.5 Tf\n0.39 0.45 0.5 rg\n1 0 0 1 55 34 Tm\n(' + pdfEscape('Documento gerado em: ' + generatedAt) + ') Tj\nET\n',
