@@ -75,6 +75,14 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Segurança e escopo:** nenhuma mudança em agendamentos, RLS, bloqueios, auditoria, cadastros de pacientes, funções Edge ou duração de 30 minutos. A identidade visual CAPO na interface também foi preservada; PDF SAD segue regra independente já registrada.
 - **Homologação:** código alterado na branch `main`; testes estáticos de contrato de rota/mensagem atualizados. Publicação Cloudflare e teste funcional dos dois caminhos ainda não confirmados nesta manutenção.
 
+## 09/12/2026 — Correção cirúrgica: identificação de pacientes Estomaterapia e PDF pendente
+
+- **Solicitação:** não exibir pacientes externos da Juliana como “SAD”, mas como **“Estomaterapia”**; manter a separação em relação aos pacientes CAPO. PDF de Nutrição Estomaterapia deve seguir padrão previamente aprovado, somente com logo isolada da Prefeitura (sem cabeçalho CAPO).
+- **Aplicado no código:** etiquetas, títulos, confirmações e comprovante legados em `SadJulianaAgendaPanel.tsx` e `SadAppointmentManage.tsx` ajustados para Estomaterapia. Telas do link público/parceiro e cadastro do parceiro já haviam sido renomeados no bloco anterior. Nomes internos de componentes, RPC e tabelas continuam `sad_*` por compatibilidade; nunca usar como rótulo visível.
+- **Banco:** migração `20261209181500_estomaterapia_appointment_display.sql` aplicada com sucesso: novos bloqueios administrativos externos serão descritos como `Estomaterapia — horário reservado; gestão pelo fluxo Estomaterapia`. Sem reescrever descrições de agendamentos históricos. Confirmado SQL: função atual contém novo rótulo e continua sem EXECUTE para `anon`/`authenticated`.
+- **PDF:** gerador próprio do PDF Estomaterapia ainda **não implementado**; o módulo de Nutrição CAPO usa `public.patients` e timbre composto. Não alterar `nutrition-document-pdf.ts` globalmente nem declarar geração de PDF Estomaterapia operacional. Quando implementado, deverá usar nome/CMS externos e somente logo municipal isolada; preservar segurança e não migrar pacientes.
+- **Verificação pendente:** build/testes automatizados e publicação da interface Cloudflare não confirmados nesta etapa.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
