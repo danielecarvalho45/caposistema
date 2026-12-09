@@ -28,7 +28,8 @@ async function municipalLogo(): Promise<NutritionPdfMunicipalLogo> {
   const base64 = dataUrl.split(',')[1]
   if (!base64) throw new Error('Não foi possível incorporar a logo municipal.')
   const binary = atob(base64)
-  const bytes = Uint8Array.from(binary, character => character.charCodeAt(0))
+  const bytes = new Uint8Array(binary.length)
+  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index)
   return { bytes, width: canvas.width, height: canvas.height }
 }
 
