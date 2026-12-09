@@ -24,3 +24,17 @@
 .sad-form small{color:#596b61}
 .sad-page footer{text-align:center;margin:20px auto;font-size:12px;line-height:1.9;color:#5d7466}
 @media(max-width:520px){.sad-brand strong{font-size:16px}.sad-brand img{width:60px}.sad-card{padding:14px}.sad-heading h1{font-size:20px}}
+
+/* Consulta de comprovantes: mesmos cartões, cores e botões institucionais CAPO. */
+.sad-manage{margin-top:18px}
+.sad-manage .sad-heading h2{font-size:21px;color:#205e45;margin:4px 0 10px}
+.sad-receipt-code{margin-top:18px;overflow-wrap:anywhere}
+.sad-receipt-code h2{color:#205e45;font-size:20px}
+.sad-receipt-code code{display:inline-block;background:#edf7ef;border:1px solid #cce1d3;border-radius:8px;padding:9px;font-size:13px;letter-spacing:.5px;overflow-wrap:anywhere;word-break:break-all}
+.sad-receipt-code button{background:#337958;color:#fff;border:0;border-radius:11px;padding:12px 18px;font-weight:700;cursor:pointer}
+.sad-receipt-result{background:#f4f9f6;border:1px solid #cdded3;border-radius:14px;padding:17px}
+.sad-receipt-result h3{margin-top:0;color:#205e45}
+.sad-manage-actions{margin-top:18px;padding-top:15px;border-top:1px solid #d4e2d7;display:flex;flex-direction:column;gap:14px}
+.sad-manage-actions>label{display:flex;flex-direction:column;gap:7px;font-weight:700}
+.sad-manage-actions>button:first-child{background:#fff;color:#9e2c26;border:1px solid #dfbbb9}
+.sad-manage-actions fieldset{border:1px solid #d1e0d6;border-radius:12px;padding:12px}
