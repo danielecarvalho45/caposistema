@@ -58,6 +58,22 @@ function transportWith(data: unknown, error: unknown = null): RpcTransport {
 }
 
 describe('camada de RPCs CAPO', () => {
+  it('encaminha a consulta do PDF de horários ao Supabase com mês de referência', async () => {
+    const response = { reference_month: '2027-01', schedules: [] }
+    const rpc = vi.fn().mockResolvedValue({ data: response, error: null })
+    const client = { rpc } as unknown as Parameters<typeof createSupabaseTransport>[0]
+    const service = createRpcService(createSupabaseTransport(client))
+
+    const result = await service.getProfessionalWeeklyScheduleReport('2027-01-01')
+
+    expect(rpc).toHaveBeenCalledTimes(1)
+    expect(rpc).toHaveBeenCalledWith(
+      'get_professional_weekly_schedule_report_for_interface',
+      { p_reference_date: '2027-01-01' },
+    )
+    expect(result).toEqual({ status: 'success', data: response })
+  })
+
   it('encaminha todos os campos do plano alimentar detalhado pelo transportador real', async () => {
     const confirmation = { success: true, plan_id: 'plan-test' }
     const rpc = vi.fn().mockResolvedValue({ data: confirmation, error: null })
