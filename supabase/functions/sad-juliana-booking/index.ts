@@ -56,7 +56,7 @@ Deno.serve(async (request: Request) => {
     return respond({ error: "Informe o código do comprovante e o CMS." }, 400, origin);
   }
   if (action === "reschedule" &&
-      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}/.test(start)) {
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(start)) {
     return respond({ error: "Selecione um horário válido em outra segunda-feira." }, 400, origin);
   }
   const db = createClient(SUPABASE_URL, SERVICE_KEY, {
