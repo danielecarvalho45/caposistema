@@ -65,7 +65,7 @@ Deno.serve(async (request: Request) => {
   if (["reschedule_by_id", "cancel_by_id"].includes(String(action)) && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(appointmentId)) {
     return respond({ error: "Agendamento inválido." }, 400, origin);
   }
-  if (action === "list" && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate))) {
+  if (action === "list" && (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate))) {
     return respond({ error: "Período inválido." }, 400, origin);
   }
   const db = createClient(SUPABASE_URL, SERVICE_KEY, {
