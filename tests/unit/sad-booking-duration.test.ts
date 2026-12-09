@@ -11,12 +11,15 @@ describe('SAD — agenda de 30 minutos e tipos de consulta', () => {
   const edge = read('supabase/functions/sad-juliana-booking/index.ts')
   const calendar = read('src/features/agenda/SadMondayAgendaPicker.tsx')
 
-  it('primeira consulta usa dois blocos consecutivos de 30 minutos', () => {
-    expect(base).toContain("WHEN p_kind='primeira_consulta' THEN 60")
-    expect(base).toContain('v_slot.slot_end AND slot_end=v_end')
-    expect(base).toContain('Primeira consulta exige dois horários consecutivos livres.')
-    expect(page).toContain('next.minutes === 30 && next.start === slot.end')
-    expect(page).toContain("kind === 'retorno' ? 30 : 60")
+  it('primeira consulta e retorno utilizam somente um bloco de 30 minutos', () => {
+    const latest = read('supabase/migrations/20261209214500_sad_all_appointments_30_minutes.sql')
+    expect(latest).toContain('v_minutes:=30')
+    expect(latest).toContain("v_end:=p_start+interval '30 minutes'")
+    expect(latest).toContain("v_slot.base_minutes<>30")
+    expect(page).toContain('const eligibleSlots = slots.filter((slot) => slot.minutes === 30)')
+    expect(page).toContain('Primeira consulta — 30 minutos (1 horário)')
+    expect(page).toContain('Retorno — 30 minutos (1 horário)')
+    expect(page).not.toContain('Primeira consulta — 60 minutos')
   })
 
   it('retorno externo ocupa apenas 30 min com atendimento anterior confirmado', () => {
