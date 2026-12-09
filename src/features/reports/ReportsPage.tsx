@@ -16,6 +16,7 @@ import { getRpcService } from '../../lib/supabase/rpc'
 import './reports-page.css'
 import { AdministrativeOperationalReport } from './AdministrativeOperationalReport'
 import { ProfessionalHoursPdfReport } from './ProfessionalHoursPdfReport'
+import { SadLinkManagement } from './SadLinkManagement'
 import { buildReportPdf, buildReportChartPdf, type ChartMode, type ReportExport } from './report-export'
 import documentHeader from '../../assets/capo-timbre-oficial.png'
 import { capoPdfFooter } from '../../lib/pdf/capo-document-pdf'
@@ -413,6 +414,7 @@ function AuthorizedReportsPage({ accessContext, integration }: Readonly<{
           </div>
         </div>
         <ProfessionalHoursPdfReport accessContext={accessContext} />
+        {accessContext.roles.some((role) => role.code === 'administrador') && <SadLinkManagement />}
         <DashboardPanel state={dashboardState} management />
         {report && <div className="reports-print-footer">{capoPdfFooter(report.generatedBy ?? 'Autoria não informada', printGeneratedAt ?? new Date())}</div>}
       </section>
