@@ -26,6 +26,8 @@ function monday(value: string) {
 export function SadJulianaAgendaPanel({ from, to }: Readonly<{from: string; to: string}>) {
   const [items,setItems] = useState<SadItem[]>([])
   const [source,setSource] = useState('')
+  const [mode,setMode] = useState<'return'|'reschedule'>('return')
+  const [reason,setReason] = useState('')
   const [date,setDate] = useState('')
   const [slots,setSlots] = useState<readonly AvailableAppointmentSlot[]>([])
   const [chosen,setChosen] = useState('')
@@ -63,19 +65,44 @@ export function SadJulianaAgendaPanel({ from, to }: Readonly<{from: string; to: 
     return()=>{active=false}
   },[date])
 
-  async function bookReturn() {
-    if(!source||!chosen||busy)return
+  async function changeStatus(id: string, status: 'confirmado'|'faltou'|'cancelado') {
+    if(busy)return
+    if(status==='cancelado' && !window.confirm('Cancelar este agendamento SAD e liberar o horário?'))return
     setBusy(true);setError('');setSuccess('')
     try {
-      const {error:fail}=await rpc('create_sad_juliana_return_for_interface',{
-        p_source_id:source,p_start:chosen,
-      })
+      const {error:fail}=await rpc('update_sad_juliana_status_for_interface',
+        {p_id:id,p_status:status})
       if(fail)throw Error(fail.message)
-      setSuccess('Retorno SAD registrado na agenda oficial de Juliana.')
-      setSource('');setDate('');setSlots([]);setChosen('')
+      setSuccess('Situação SAD atualizada: '+status+'.')
       await reload()
     }catch(reason){
-      setError(reason instanceof Error?reason.message:'Falha ao registrar retorno.')
+      setError(reason instanceof Error?reason.message:'Falha ao alterar situação SAD.')
+    }finally{setBusy(false)}
+  }
+
+  const selectedItem=items.find(item=>item.id===source)
+  const rescheduleFirst=mode==='reschedule' && selectedItem?.kind==='primeira_consulta'
+  const selectableSlots=slots.filter(slot=>!rescheduleFirst ||
+    slot.duration_minutes===60 ||
+    (slot.duration_minutes===30 && slots.some(next=>
+      next.slot_start===slot.slot_end &&
+      Date.parse(next.slot_end)-Date.parse(slot.slot_start)===60*60000)))
+
+  async function bookReturn() {
+    if(!source||!chosen||busy||(mode==='reschedule'&&reason.trim().length<3))return
+    setBusy(true);setError('');setSuccess('')
+    try {
+      const action=mode==='return'?'create_sad_juliana_return_for_interface':'reschedule_sad_juliana_for_interface'
+      const args=mode==='return'
+        ? {p_source_id:source,p_start:chosen}
+        : {p_id:source,p_start:chosen,p_reason:reason.trim()}
+      const {error:fail}=await rpc(action,args)
+      if(fail)throw Error(fail.message)
+      setSuccess(mode==='return'?'Retorno SAD registrado na agenda oficial de Juliana.':'Agendamento SAD remarcado; histórico preservado.')
+      setSource('');setDate('');setSlots([]);setChosen('');setReason('')
+      await reload()
+    }catch(reason){
+      setError(reason instanceof Error?reason.message:'Falha ao registrar atendimento SAD.')
     }finally{setBusy(false)}
   }
 
@@ -95,30 +122,48 @@ export function SadJulianaAgendaPanel({ from, to }: Readonly<{from: string; to: 
           <td><strong>{item.patient_name}</strong><small>CMS: {item.cms} · SAD</small></td>
           <td>{item.kind==='retorno'?'Retorno':'Primeira consulta'}</td>
           <td>{item.status}</td>
-          <td><button type="button" disabled={busy} onClick={()=>{
-            setSource(item.id);setDate('');setChosen('');setError('');setSuccess('')
-          }}>Agendar retorno</button></td>
+          <td>
+            {item.status==='agendado'&&<>
+              <button type="button" disabled={busy}
+                onClick={()=>void changeStatus(item.id,'confirmado')}>Confirmar atendimento</button>
+              <button type="button" disabled={busy}
+                onClick={()=>void changeStatus(item.id,'faltou')}>Registrar falta</button>
+              <button type="button" disabled={busy}
+                onClick={()=>void changeStatus(item.id,'cancelado')}>Cancelar</button>
+            </>}
+            {item.status==='confirmado'&&<button type="button" disabled={busy} onClick={()=>{
+              setMode('return');setSource(item.id);setDate('');setChosen('');setError('');setSuccess('')
+            }}>Agendar retorno</button>}
+            {['agendado','confirmado'].includes(item.status)&&
+              <button type="button" disabled={busy} onClick={()=>{
+                setMode('reschedule');setSource(item.id);setDate('');setChosen('');setReason('');setError('');setSuccess('')
+              }}>Remarcar</button>}
+          </td>
         </tr>)}</tbody>
       </table>
     </div>}
     {source&&<div className="agenda-form-grid">
-      <h4>Retorno do paciente SAD</h4>
+      <h4>{mode==='return'?'Retorno do paciente SAD':'Remarcação de consulta SAD'}</h4>
       <label>Próxima segunda-feira
         <input type="date" value={date} onChange={e=>setDate(e.target.value)}/>
       </label>
-      {date&&!monday(date)&&<p role="alert">Retornos SAD são agendados somente às segundas-feiras.</p>}
-      <label>Horários disponíveis (30 minutos)
+      {date&&!monday(date)&&<p role="alert">Atendimentos SAD são agendados somente às segundas-feiras.</p>}
+      <label>Horários disponíveis ({rescheduleFirst?'60':'30'} minutos)
         <select value={chosen} onChange={e=>setChosen(e.target.value)}
           disabled={!monday(date)||busy}>
           <option value="">Selecione uma vaga livre</option>
-          {slots.filter(s=>s.duration_minutes===30).map(s=>
+          {selectableSlots.filter(s=>s.duration_minutes===30||s.duration_minutes===60).map(s=>
             <option key={s.slot_start} value={s.slot_start}>
               {time(s.slot_start)}–{time(s.slot_end)}
             </option>)}
         </select>
       </label>
-      <button type="button" disabled={!chosen||busy}
-        onClick={()=>void bookReturn()}>{busy?'Salvando…':'Confirmar retorno SAD'}</button>
+      {mode==='reschedule'&&<label>Motivo da remarcação
+        <input type="text" value={reason} maxLength={500}
+          onChange={e=>setReason(e.target.value)}/>
+      </label>}
+      <button type="button" disabled={!chosen||busy||(mode==='reschedule'&&reason.trim().length<3)}
+        onClick={()=>void bookReturn()}>{busy?'Salvando…':mode==='return'?'Confirmar retorno SAD':'Confirmar remarcação SAD'}</button>
       <button type="button" onClick={()=>setSource('')}>Fechar</button>
     </div>}
   </section>
