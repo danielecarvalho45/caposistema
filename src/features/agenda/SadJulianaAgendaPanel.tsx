@@ -47,9 +47,9 @@ export function SadJulianaAgendaPanel({ from, to }: Readonly<{from: string; to: 
     void rpc('get_sad_juliana_appointments_for_interface',
       {p_start_date:from,p_end_date:to}).then(({data,error:fail})=>{
       if(!active)return
-      if(fail) setError('Não foi possível consultar atendimentos SAD.')
+      if(fail) setError('Não foi possível consultar atendimentos Estomaterapia.')
       else {setItems(Array.isArray(data)?data as SadItem[]:[]);setError('')}
-    }).catch(()=>{if(active)setError('Não foi possível consultar a agenda SAD.')})
+    }).catch(()=>{if(active)setError('Não foi possível consultar a agenda Estomaterapia.')})
     return()=>{active=false}
   },[from,to])
 
@@ -62,24 +62,24 @@ export function SadJulianaAgendaPanel({ from, to }: Readonly<{from: string; to: 
         if(!active)return
         if(fail)setError(fail.message)
         else setSlots(Array.isArray(data)?data as AvailableAppointmentSlot[]:[])
-      }).catch(()=>{if(active)setError('Falha ao consultar vagas SAD.')})
+      }).catch(()=>{if(active)setError('Falha ao consultar vagas Estomaterapia.')})
     return()=>{active=false}
   },[date])
 
   async function changeStatus(id: string, status: 'confirmado'|'faltou'|'cancelado') {
     if(busy)return
-    if(status==='cancelado' && !window.confirm('Cancelar este agendamento SAD e liberar o horário?'))return
+    if(status==='cancelado' && !window.confirm('Cancelar este agendamento Estomaterapia e liberar o horário?'))return
     setBusy(true);setError('');setSuccess('')
     try {
       const {error:fail}=await rpc('update_sad_juliana_status_for_interface',
         {p_id:id,p_status:status})
       if(fail)throw Error(fail.message)
       setSuccess(status==='faltou'
-        ? 'Falta SAD registrada e encaminhada às pendências do Administrativo do SAD, sem busca ativa CAPO.'
-        : 'Situação SAD atualizada: '+status+'.')
+        ? 'Falta Estomaterapia registrada e encaminhada às pendências do Administrativo do Estomaterapia, sem busca ativa CAPO.'
+        : 'Situação Estomaterapia atualizada: '+status+'.')
       await reload()
     }catch(reason){
-      setError(reason instanceof Error?reason.message:'Falha ao alterar situação SAD.')
+      setError(reason instanceof Error?reason.message:'Falha ao alterar situação Estomaterapia.')
     }finally{setBusy(false)}
   }
 
@@ -96,28 +96,28 @@ export function SadJulianaAgendaPanel({ from, to }: Readonly<{from: string; to: 
         : {p_id:source,p_start:chosen,p_reason:reason.trim()}
       const {error:fail}=await rpc(action,args)
       if(fail)throw Error(fail.message)
-      setSuccess(mode==='return'?'Retorno SAD registrado na agenda oficial de Juliana.':'Agendamento SAD remarcado; histórico preservado.')
+      setSuccess(mode==='return'?'Retorno Estomaterapia registrado na agenda oficial de Juliana.':'Agendamento Estomaterapia remarcado; histórico preservado.')
       setSource('');setDate('');setSlots([]);setChosen('');setReason('')
       await reload()
     }catch(reason){
-      setError(reason instanceof Error?reason.message:'Falha ao registrar atendimento SAD.')
+      setError(reason instanceof Error?reason.message:'Falha ao registrar atendimento Estomaterapia.')
     }finally{setBusy(false)}
   }
 
   return <section className="agenda-schedule-form" aria-labelledby="sad-juliana-title">
-    <h3 id="sad-juliana-title">Atendimentos externos SAD — Juliana</h3>
+    <h3 id="sad-juliana-title">Atendimentos externos Estomaterapia — Juliana</h3>
     <p>Registros separados dos pacientes CAPO. Os horários estão bloqueados na grade
       oficial, sem criar cadastro de paciente CAPO.</p>
     {error&&<p role="alert">{error}</p>}
     {success&&<p role="status">{success}</p>}
-    {items.length===0?<p>Nenhum atendimento SAD localizado no período.</p>:
+    {items.length===0?<p>Nenhum atendimento Estomaterapia localizado no período.</p>:
     <div className="assistential-table-wrap">
       <table className="assistential-table">
-        <thead><tr><th>Data e horário</th><th>Paciente externo SAD</th><th>Tipo</th>
+        <thead><tr><th>Data e horário</th><th>Paciente — Estomaterapia</th><th>Tipo</th>
           <th>Situação</th><th>Ação</th></tr></thead>
         <tbody>{items.map(item=><tr key={item.id}>
           <td>{time(item.start)}</td>
-          <td><strong>{item.patient_name}</strong><small>CMS: {item.cms} · SAD</small></td>
+          <td><strong>{item.patient_name}</strong><small>CMS: {item.cms} · Estomaterapia</small></td>
           <td>{item.kind==='retorno'?'Retorno':'Primeira consulta'}</td>
           <td>{item.status}</td>
           <td>
@@ -141,11 +141,11 @@ export function SadJulianaAgendaPanel({ from, to }: Readonly<{from: string; to: 
       </table>
     </div>}
     {source&&<div className="agenda-form-grid">
-      <h4>{mode==='return'?'Retorno do paciente SAD':'Remarcação de consulta SAD'}</h4>
+      <h4>{mode==='return'?'Retorno do paciente Estomaterapia':'Remarcação de consulta Estomaterapia'}</h4>
       <label>Próxima segunda-feira
         <input type="date" value={date} onChange={e=>setDate(e.target.value)}/>
       </label>
-      {date&&!monday(date)&&<p role="alert">Atendimentos SAD são agendados somente às segundas-feiras.</p>}
+      {date&&!monday(date)&&<p role="alert">Atendimentos Estomaterapia são agendados somente às segundas-feiras.</p>}
       <label>Horários disponíveis (30 minutos)
         <select value={chosen} onChange={e=>setChosen(e.target.value)}
           disabled={!monday(date)||busy}>
@@ -161,7 +161,7 @@ export function SadJulianaAgendaPanel({ from, to }: Readonly<{from: string; to: 
           onChange={e=>setReason(e.target.value)}/>
       </label>}
       <button type="button" disabled={!chosen||busy||(mode==='reschedule'&&reason.trim().length<3)}
-        onClick={()=>void bookReturn()}>{busy?'Salvando…':mode==='return'?'Confirmar retorno SAD':'Confirmar remarcação SAD'}</button>
+        onClick={()=>void bookReturn()}>{busy?'Salvando…':mode==='return'?'Confirmar retorno Estomaterapia':'Confirmar remarcação Estomaterapia'}</button>
       <button type="button" onClick={()=>setSource('')}>Fechar</button>
     </div>}
   </section>
