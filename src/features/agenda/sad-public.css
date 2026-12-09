@@ -68,3 +68,10 @@
 .sad-monday-caption{font-size:13px;color:#617b9c;margin-top:10px}
 .sad-monday-picked{margin-top:7px;padding:9px;border-radius:8px;background:#f1f7ff;font-size:14px}
 @media(max-width:520px){.sad-monday-agenda{padding:7px}.sad-monday-weekday{font-size:10px}.sad-monday-empty,.sad-monday-unavailable,.sad-form .sad-monday-day{min-height:39px}}
+
+/* Tipo de consulta SAD: escolha explícita, mantendo os blocos de 30 min. */
+.sad-kind-selector{display:grid;gap:10px}
+.sad-kind-selector legend{font-weight:700}
+.sad-kind-selector label{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #d9e7f3;border-radius:10px;background:#f8fbfe;font-size:14px;font-weight:600;cursor:pointer}
+.sad-kind-selector input[type=radio]{width:19px;height:19px;min-height:19px;flex:0 0 19px;accent-color:#006bd9;margin:0}
+.sad-kind-selector label:has(input:checked){border-color:#006bd9;background:#e8f4ff}
