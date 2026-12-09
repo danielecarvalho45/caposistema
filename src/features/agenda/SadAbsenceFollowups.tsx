@@ -94,10 +94,7 @@ export function SadAbsenceFollowups() {
     return () => { active = false }
   }, [selected?.appointment_id,date])
 
-  const eligible = slots.filter(slot =>
-    slot.minutes === 30 && (selected?.kind === 'retorno' || slots.some(next =>
-      next.minutes === 30 && next.start === slot.end &&
-      Date.parse(next.end) - Date.parse(slot.start) === 60 * 60000)))
+  const eligible = slots.filter(slot => slot.minutes === 30)
 
   async function contact(item: Absence) {
     if (busy || !window.confirm('Confirmar que o contato administrativo do SAD com ' +
@@ -148,7 +145,7 @@ export function SadAbsenceFollowups() {
           <tbody>{pending.map(item => <tr key={item.appointment_id}>
             <td>{formatDate(item.start)}</td>
             <td><strong>{item.patient_name}</strong></td>
-            <td>{item.kind==='retorno' ? 'Retorno · 30 min' : 'Primeira consulta · 60 min'}</td>
+            <td>{item.kind==='retorno' ? 'Retorno · 30 min' : 'Primeira consulta · 30 min'}</td>
             <td><div className="sad-partner-row-actions">
               <button type="button" className="sad-partner-remarcar" disabled={busy} onClick={()=>{
                 setSelected(item);setDate('');setSlots([]);setChosen('');setError('');setMessage('')
@@ -167,14 +164,14 @@ export function SadAbsenceFollowups() {
           value={date} min={brazilDay()} max={brazilDay(120)}
           onChange={value=>{setDate(value);setSlots([]);setChosen('')}} />
         {date && <fieldset disabled={slotsLoading || busy}>
-          <legend>Horários livres ({selected.kind==='retorno'?'30':'60'} minutos)</legend>
+          <legend>Horários livres (30 minutos)</legend>
           <div className="sad-slots">
             {slotsLoading ? <p>Consultando…</p> : eligible.length ? eligible.map(slot =>
               <label key={slot.start} className={chosen===slot.start?'sad-slot is-active':'sad-slot'}>
                 <input type="radio" name="sad-absence-slot" checked={chosen===slot.start}
                   onChange={()=>setChosen(slot.start)} />
                 {formatTime(slot.start)}–{formatTime(new Date(Date.parse(slot.start)+
-                  (selected.kind==='retorno'?30:60)*60000).toISOString())}
+                  30*60000).toISOString())}
               </label>) : <p>Não há vagas disponíveis nesta data.</p>}
           </div>
         </fieldset>}
