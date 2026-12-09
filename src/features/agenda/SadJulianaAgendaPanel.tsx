@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getSupabaseClient } from '../../lib/supabase/client'
 import type { AvailableAppointmentSlot } from '../../lib/supabase/rpc'
+import { EstomaterapiaNutritionPlan } from './EstomaterapiaNutritionPlan'
 
 const JULIANA = 'a15e4860-82be-44cf-965c-2d76fb66c062'
 type SadItem = {
@@ -34,6 +35,7 @@ export function SadJulianaAgendaPanel({ from, to }: Readonly<{from: string; to: 
   const [error,setError] = useState('')
   const [success,setSuccess] = useState('')
   const [busy,setBusy] = useState(false)
+  const [pdfAppointment,setPdfAppointment] = useState('')
   const rpc = getSupabaseClient().rpc.bind(getSupabaseClient()) as unknown as SadRpc
 
   async function reload() {
@@ -136,10 +138,14 @@ export function SadJulianaAgendaPanel({ from, to }: Readonly<{from: string; to: 
               <button type="button" disabled={busy} onClick={()=>{
                 setMode('reschedule');setSource(item.id);setDate('');setChosen('');setReason('');setError('');setSuccess('')
               }}>Remarcar</button>}
+            <button type="button" disabled={busy}
+              onClick={()=>setPdfAppointment(item.id)}>Plano alimentar / PDF</button>
           </td>
         </tr>)}</tbody>
       </table>
     </div>}
+    {pdfAppointment && <EstomaterapiaNutritionPlan
+      appointmentId={pdfAppointment} onClose={()=>setPdfAppointment('')} />}
     {source&&<div className="agenda-form-grid">
       <h4>{mode==='return'?'Retorno do paciente Estomaterapia':'Remarcação de consulta Estomaterapia'}</h4>
       <label>Próxima segunda-feira
