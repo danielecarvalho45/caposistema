@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import './sad-public.css'
 import { SadAppointmentManage, type NewSadReceipt } from './SadAppointmentManage'
-import { SadBrazilDateInput } from './SadBrazilDateInput'
+import { SadMondayAgendaPicker } from './SadMondayAgendaPicker'
 
 // Link revogável do parceiro: o segredo fica no fragmento, fora da requisição HTTP.
 const token = window.location.hash.replace(/^#/, '')
@@ -118,12 +118,12 @@ export function SadPublicBooking() {
           <p role="alert" className="sad-error">Link inválido. Solicite novo endereço à equipe CAPO.</p>
         ) : (
           <form onSubmit={(event) => void book(event)} className="sad-form">
-            <label>
-              1. Data do atendimento (segunda-feira)
-              <SadBrazilDateInput label="Data do atendimento" value={date}
+            <div className="sad-agenda-selection">
+              <h2>1. Agenda da Juliana — segundas-feiras</h2>
+              <SadMondayAgendaPicker label="Agenda da Juliana" value={date}
                 min={brazilDate()} max={brazilDate(120)}
                 onChange={(value) => { setDate(value);setSuccess('') }} />
-            </label>
+            </div>
             {date && !monday(date) && <p role="alert" className="sad-error">Selecione uma segunda-feira.</p>}
             <fieldset disabled={!monday(date) || loading || submitting}>
               <legend>2. Horários disponíveis para primeira consulta (60 minutos)</legend>
