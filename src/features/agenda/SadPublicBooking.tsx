@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import './sad-public.css'
 import { SadAppointmentManage, type NewSadReceipt } from './SadAppointmentManage'
+import { SadBrazilDateInput } from './SadBrazilDateInput'
 
 // Link revogável do parceiro: o segredo fica no fragmento, fora da requisição HTTP.
 const token = window.location.hash.replace(/^#/, '')
@@ -119,9 +120,9 @@ export function SadPublicBooking() {
           <form onSubmit={(event) => void book(event)} className="sad-form">
             <label>
               1. Data do atendimento (segunda-feira)
-              <input type="date" required value={date} min={brazilDate()}
-                max={brazilDate(120)}
-                onChange={(event) => { setDate(event.target.value);setSuccess('') }} />
+              <SadBrazilDateInput label="Data do atendimento" value={date}
+                min={brazilDate()} max={brazilDate(120)}
+                onChange={(value) => { setDate(value);setSuccess('') }} />
             </label>
             {date && !monday(date) && <p role="alert" className="sad-error">Selecione uma segunda-feira.</p>}
             <fieldset disabled={!monday(date) || loading || submitting}>
