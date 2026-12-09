@@ -43,6 +43,15 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Edge Function:** `sad-juliana-booking` versão 7 ACTIVE, com ações `list`, `reschedule_by_id` e `cancel_by_id`; sem disponibilizar `service_role` no cliente.
 - **Testes:** inspeção estática de caminhos e permissões executada; teste automatizado atualizado em `tests/unit/sad-partner-booking-management.test.ts`. Build, testes de UI no navegador e testes funcionais reais de remarcação/cancelamento **não executados nesta etapa**, não declarar homologado. Publicação da interface no Cloudflare ainda não verificada.
 
+## 09/12/2026 — Faltosos SAD: roteamento administrativo separado da busca ativa CAPO
+
+- **Decisão:** falta na segunda-feira de paciente SAD da Juliana não integra o fluxo geral de busca ativa do CAPO. É uma pendência administrativa do SAD, em registro privado isolado.
+- **Registro de falta:** a ação interna `update_sad_juliana_status_for_interface(...,'faltou')` atualiza `private.sad_external_appointments`; trigger `trg_sad_absence_route` ativo insere idempotentemente uma pendência em `private.sad_absence_followups`. Trigger de auditoria `trg_sad_external_audit` foi preservado.
+- **Encaminhamento:** a própria página do link autorizado apresenta seção `Faltosos SAD — providências do Administrativo`, lista pendentes com nome e data, e ações `Registrar contato` ou `Agendar novamente`. Não há senha/código extra nem inserção em `public.patients` ou fila de busca ativa CAPO.
+- **Novo agendamento:** usa o núcleo `sad_book_core`, segue segundas-feiras, grade de 30 minutos, duração de 60 para primeira consulta/30 para retorno, trava transacional e bloqueios oficiais. Falta original permanece como `faltou` e pendência passa a `reagendado`. A marcação de contato modifica apenas a pendência administrativa; não afirma envio automático de mensagem.
+- **Infra real:** migration `20261209212500_sad_absence_followup_routed_to_partner.sql` aplicada com `success=true`; Edge `sad-juliana-booking` versão 8 ACTIVE. RPCs `sad_absences_for_edge`, `sad_absence_contact_for_edge` e `sad_absence_rebook_for_edge` são `service_role` apenas (anon/authenticated EXECUTE=false). Nenhum paciente real foi criado para teste; contagem de faltosos no momento da auditoria: 0.
+- **Teste e homologação:** testes de contrato adicionados (`tests/unit/sad-absence-routing.test.ts`); trigger/grants verificados no banco. Teste funcional real com marcação de falta, visibilidade no link, reagendamento e publicação Cloudflare ainda **pendente**. Nenhuma notificação WhatsApp/e-mail é enviada automaticamente nesta etapa.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
