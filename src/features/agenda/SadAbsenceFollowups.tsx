@@ -34,7 +34,7 @@ async function requestSad(action: string, input: Record<string, unknown> = {}) {
     headers:{'Content-Type':'application/json'},cache:'no-store',referrerPolicy:'no-referrer',
     body:JSON.stringify({token,action,...input})})
   const result = await response.json() as Record<string, unknown>
-  if (!response.ok) throw Error(String(result.error || 'Operação SAD indisponível.'))
+  if (!response.ok) throw Error(String(result.error || 'Operação Serviço de Estomaterapia indisponível.'))
   return result
 }
 
@@ -70,7 +70,7 @@ export function SadAbsenceFollowups() {
         if (active) {
           setItems([])
           setSelected(null)
-          setError(reason instanceof Error ? reason.message : 'Não foi possível consultar faltosos SAD.')
+          setError(reason instanceof Error ? reason.message : 'Não foi possível consultar faltosos Serviço de Estomaterapia.')
         }
       } finally { if (active) setLoading(false) }
     }
@@ -97,12 +97,12 @@ export function SadAbsenceFollowups() {
   const eligible = slots.filter(slot => slot.minutes === 30)
 
   async function contact(item: Absence) {
-    if (busy || !window.confirm('Confirmar que o contato administrativo do SAD com ' +
+    if (busy || !window.confirm('Confirmar que o contato administrativo do Serviço de Estomaterapia com ' +
       item.patient_name + ' já foi realizado?')) return
     setBusy(true);setError('');setMessage('')
     try {
       await requestSad('absence_contact',{appointmentId:item.appointment_id})
-      setMessage('Contato SAD registrado para ' + item.patient_name + '.')
+      setMessage('Contato Serviço de Estomaterapia registrado para ' + item.patient_name + '.')
       setSelected(null)
     } catch(reason) {
       setError(reason instanceof Error ? reason.message : 'Não foi possível registrar contato.')
@@ -116,7 +116,7 @@ export function SadAbsenceFollowups() {
     setBusy(true);setError('');setMessage('')
     try {
       await requestSad('absence_rebook',{appointmentId:selected.appointment_id,start:chosen})
-      setMessage('Novo agendamento SAD confirmado para ' + name +
+      setMessage('Novo agendamento Serviço de Estomaterapia confirmado para ' + name +
         '. A falta original permanece no histórico.')
       setSelected(null);setDate('');setSlots([]);setChosen('')
     } catch(reason) {
@@ -128,20 +128,20 @@ export function SadAbsenceFollowups() {
   const pending = items.filter(item => item.status==='pendente')
   return <section className="sad-card sad-manage" aria-labelledby="sad-absence-title">
     <div className="sad-heading">
-      <h2 id="sad-absence-title">Faltosos SAD — providências do Administrativo</h2>
-      <p>Faltas registradas pela Juliana. O contato e a busca pelo paciente cabem ao SAD, não à busca ativa do CAPO.</p>
+      <h2 id="sad-absence-title">Faltosos Serviço de Estomaterapia — providências do Administrativo</h2>
+      <p>Faltas registradas pela Juliana. O contato e a busca pelo paciente cabem ao Serviço de Estomaterapia, não à busca ativa do CAPO.</p>
     </div>
     <div className="sad-partner-period">
-      <strong>{pending.length} pendência(s) para o SAD</strong>
+      <strong>{pending.length} pendência(s) para o Serviço de Estomaterapia</strong>
       <button type="button" disabled={busy || loading} onClick={()=>setRevision(n=>n+1)}>Atualizar faltosos</button>
     </div>
     {message && <p className="sad-success" role="status">{message}</p>}
     {error && <p className="sad-error" role="alert">{error}</p>}
-    {loading ? <p>Consultando faltosos SAD…</p> : pending.length===0 ?
-      <p>Nenhum faltoso SAD aguardando providência.</p> :
+    {loading ? <p>Consultando faltosos Serviço de Estomaterapia…</p> : pending.length===0 ?
+      <p>Nenhum faltoso Serviço de Estomaterapia aguardando providência.</p> :
       <div className="sad-partner-table-wrap">
         <table className="sad-partner-table">
-          <thead><tr><th>Consulta não realizada</th><th>Paciente SAD</th><th>Tipo</th><th>Ação SAD</th></tr></thead>
+          <thead><tr><th>Consulta não realizada</th><th>Paciente Serviço de Estomaterapia</th><th>Tipo</th><th>Ação Serviço de Estomaterapia</th></tr></thead>
           <tbody>{pending.map(item => <tr key={item.appointment_id}>
             <td>{formatDate(item.start)}</td>
             <td><strong>{item.patient_name}</strong></td>
@@ -157,10 +157,10 @@ export function SadAbsenceFollowups() {
         </table>
       </div>}
     {selected && <div className="sad-partner-edit">
-      <h3>Novo agendamento SAD: {selected.patient_name}</h3>
+      <h3>Novo agendamento Serviço de Estomaterapia: {selected.patient_name}</h3>
       <p>A falta anterior permanece registrada. Escolha uma nova segunda-feira.</p>
       <div className="sad-form">
-        <SadMondayAgendaPicker label="Data para novo agendamento SAD"
+        <SadMondayAgendaPicker label="Data para novo agendamento Serviço de Estomaterapia"
           value={date} min={brazilDay()} max={brazilDay(120)}
           onChange={value=>{setDate(value);setSlots([]);setChosen('')}} />
         {date && <fieldset disabled={slotsLoading || busy}>
@@ -177,14 +177,14 @@ export function SadAbsenceFollowups() {
         </fieldset>}
         <div className="sad-partner-actions">
           <button type="button" disabled={busy || !chosen} onClick={()=>void rebook()}>
-            {busy?'Salvando…':'Confirmar novo agendamento SAD'}
+            {busy?'Salvando…':'Confirmar novo agendamento Serviço de Estomaterapia'}
           </button>
           <button type="button" className="sad-partner-close" disabled={busy}
             onClick={()=>{setSelected(null);setDate('');setSlots([]);setChosen('')}}>Fechar</button>
         </div>
       </div>
     </div>}
-    <p className="sad-privacy">A área registra providências administrativas do SAD.
-      Nenhum paciente SAD é transferido para a busca ativa ou para o cadastro de pacientes CAPO.</p>
+    <p className="sad-privacy">A área registra providências administrativas do Serviço de Estomaterapia.
+      Nenhum paciente Serviço de Estomaterapia é transferido para a busca ativa ou para o cadastro de pacientes CAPO.</p>
   </section>
 }
