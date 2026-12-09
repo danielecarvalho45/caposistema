@@ -16,6 +16,7 @@ import { OwnAgendaManager } from './OwnAgendaManager'
 import { FamilyPsychologyReturnAction } from './FamilyPsychologyReturnAction'
 import { FamilyAgendaBookingPanel } from './FamilyAgendaBookingPanel'
 import { FamilyLinkRebookingAction } from './FamilyLinkRebookingAction'
+import { SadJulianaAgendaPanel } from './SadJulianaAgendaPanel'
 import { SocialHomeVisits } from './SocialHomeVisits'
 import { resolveProfessionalScreenKind } from '../professional/professional-screen'
 import { PatientWhatsAppButton, CapoWhatsAppIcon, capoWhatsAppStyle } from '../../components/contact/PatientWhatsAppButton'
@@ -4973,6 +4974,9 @@ export function AgendaPage({
                 </table>
               </div>
             </section>
+          )}
+          {professionalId === 'a15e4860-82be-44cf-965c-2d76fb66c062' && !accessContext.is_homologation_account && (
+            <SadJulianaAgendaPanel from={startDate} to={endDate} />
           )}
         </div>
       </div>
