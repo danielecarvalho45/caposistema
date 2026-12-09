@@ -45,17 +45,17 @@ Deno.serve(async (request: Request) => {
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(start))) {
     return respond({ error: "Preencha nome, CMS e horário válidos." }, 400, origin);
   }
-  const actions = ["slots", "book", "status", "cancel", "reschedule"];
+  const actions = ["slots", "book", "book_return", "status", "cancel", "reschedule"];
   if (!actions.includes(String(action))) {
     return respond({ error: "Operação não suportada." }, 400, origin);
   }
   const receipt = typeof input.receipt === "string" ? input.receipt : "";
   const cms = typeof input.cms === "string" ? input.cms : "";
-  if (["status", "cancel", "reschedule"].includes(String(action)) &&
+  if (["status", "cancel", "reschedule", "book_return"].includes(String(action)) &&
       (!/^[a-f0-9]{48}$/.test(receipt) || !/^[0-9]{5,20}$/.test(cms))) {
     return respond({ error: "Informe o código do comprovante e o CMS." }, 400, origin);
   }
-  if (action === "reschedule" &&
+  if (["reschedule", "book_return"].includes(String(action)) &&
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(start)) {
     return respond({ error: "Selecione um horário válido em outra segunda-feira." }, 400, origin);
   }
@@ -67,6 +67,7 @@ Deno.serve(async (request: Request) => {
       slots: { p_token: token, p_date: date },
       book: { p_token: token, p_patient_name: String(input.name ?? "").trim(),
         p_cms: cms, p_start: start },
+      book_return: { p_token: token, p_receipt: receipt, p_cms: cms, p_start: start },
       status: { p_token: token, p_receipt: receipt, p_cms: cms },
       cancel: { p_token: token, p_receipt: receipt, p_cms: cms },
       reschedule: { p_token: token, p_receipt: receipt, p_cms: cms,
@@ -75,6 +76,7 @@ Deno.serve(async (request: Request) => {
     const routes: Record<string, string> = {
       slots: "sad_public_slots_for_edge",
       book: "sad_book_for_edge",
+      book_return: "sad_book_return_for_edge",
       status: "sad_appointment_status_for_edge",
       cancel: "sad_cancel_for_edge",
       reschedule: "sad_reschedule_for_edge",
