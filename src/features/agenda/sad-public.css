@@ -75,3 +75,21 @@
 .sad-kind-selector label{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #d9e7f3;border-radius:10px;background:#f8fbfe;font-size:14px;font-weight:600;cursor:pointer}
 .sad-kind-selector input[type=radio]{width:19px;height:19px;min-height:19px;flex:0 0 19px;accent-color:#006bd9;margin:0}
 .sad-kind-selector label:has(input:checked){border-color:#006bd9;background:#e8f4ff}
+
+/* Lista SAD no próprio link institucional: dados mínimos e remarcação por paciente. */
+.sad-partner-period{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0}
+.sad-partner-period button{border:1px solid #bed3e9;border-radius:9px;background:#f1f7ff;color:#17365f;padding:10px 13px;font-weight:700;cursor:pointer}
+.sad-partner-period button.is-selected{background:#006bd9;color:#fff;border-color:#006bd9}
+.sad-partner-period button:disabled{opacity:.6;cursor:not-allowed}
+.sad-partner-table-wrap{overflow-x:auto}
+.sad-partner-table{border-collapse:collapse;width:100%;min-width:570px;font-size:13px}
+.sad-partner-table th,.sad-partner-table td{text-align:left;padding:11px 9px;border-bottom:1px solid #d9e7f3;vertical-align:middle}
+.sad-partner-table th{background:#e8f4ff;color:#17365f}
+.sad-partner-remarcar{border:1px solid #006bd9;border-radius:9px;color:#006bd9;background:#f1f7ff;padding:9px 12px;cursor:pointer;font-weight:700;white-space:nowrap}
+.sad-partner-remarcar:disabled{opacity:.5}
+.sad-partner-edit{border:1px solid #bfd9f3;border-radius:14px;padding:18px;margin:18px 0;background:#f9fcff}
+.sad-partner-edit h3{color:#17365f;margin-top:0}
+.sad-partner-actions{display:flex;gap:10px;flex-wrap:wrap}
+.sad-partner-actions button{border:0;border-radius:10px;padding:12px 16px;background:#006bd9;color:#fff;font-weight:700;cursor:pointer}
+.sad-partner-actions .sad-partner-close{background:#e4eefa;color:#17365f}
+.sad-partner-actions button:disabled{background:#aabbd0;cursor:not-allowed}
