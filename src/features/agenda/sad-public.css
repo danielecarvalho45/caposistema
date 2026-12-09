@@ -39,3 +39,13 @@
 .sad-manage-actions>label{display:flex;flex-direction:column;gap:7px;font-weight:700}
 .sad-manage-actions>button:first-child{background:#fff;color:#9e2c26;border:1px solid #dfbbb9}
 .sad-manage-actions fieldset{border:1px solid #d9e7f3;border-radius:12px;padding:12px}
+
+/* Data externa SAD: exibição DD/MM/AAAA sem alterar o formato ISO das RPCs. */
+.sad-brazil-date{display:flex;align-items:stretch;gap:8px;position:relative}
+.sad-brazil-date>input{flex:1;min-width:0}
+.sad-calendar-control{position:relative;flex:0 0 46px;min-height:44px;border:1px solid #b5c9dc;border-radius:10px;background:#f1f7ff;display:grid;place-items:center;overflow:hidden}
+.sad-calendar-control>span{pointer-events:none;font-size:19px}
+.sad-calendar-control>input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
+.sad-calendar-control:focus-within{outline:3px solid #006bd9;outline-offset:2px}
+.sad-date-invalid{color:#8e2222;flex-basis:100%}
+.sad-brazil-date:has(.sad-date-invalid){flex-wrap:wrap}
