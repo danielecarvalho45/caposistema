@@ -49,3 +49,22 @@
 .sad-calendar-control:focus-within{outline:3px solid #006bd9;outline-offset:2px}
 .sad-date-invalid{color:#8e2222;flex-basis:100%}
 .sad-brazil-date:has(.sad-date-invalid){flex-wrap:wrap}
+
+/* Grade de agendamento igual ao fluxo do CAPO: navegação mensal, somente segundas selecionáveis. */
+.sad-agenda-selection{display:grid;gap:10px}
+.sad-agenda-selection h2,.sad-agenda-selection h3{font-size:16px;color:#17365f}
+.sad-monday-agenda{border:1px solid #d9e7f3;border-radius:12px;padding:12px;background:#fff}
+.sad-monday-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.sad-monday-toolbar strong{text-transform:capitalize;text-align:center;font-size:16px;color:#17365f}
+.sad-form .sad-monday-toolbar button{flex:0 0 44px;background:#f1f7ff;color:#006bd9;border:1px solid #d9e7f3;padding:7px;border-radius:8px;font-size:22px;line-height:1}
+.sad-form .sad-monday-toolbar button:disabled{background:#f1f4f7;color:#9cabb9;opacity:.6}
+.sad-monday-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid #d9e7f3;border-radius:9px;overflow:hidden;text-align:center}
+.sad-monday-weekday{padding:9px 1px;background:#e8f4ff;color:#17365f;font-size:12px;font-weight:700}
+.sad-monday-empty,.sad-monday-unavailable{display:grid;place-items:center;min-height:44px;border-top:1px solid #e6edf5;color:#96a7b9;background:#f7f9fc;font-size:14px}
+.sad-monday-unavailable{cursor:default}
+.sad-form .sad-monday-day{min-width:0;min-height:44px;padding:4px;margin:0;border:1px solid #d9e7f3;border-radius:0;background:#eef7ff;color:#0059b5;font-size:15px;font-weight:700}
+.sad-form .sad-monday-day:hover:not(:disabled){background:#d8ebff;color:#17365f}
+.sad-form .sad-monday-day.is-selected{background:#006bd9;color:#fff}
+.sad-monday-caption{font-size:13px;color:#617b9c;margin-top:10px}
+.sad-monday-picked{margin-top:7px;padding:9px;border-radius:8px;background:#f1f7ff;font-size:14px}
+@media(max-width:520px){.sad-monday-agenda{padding:7px}.sad-monday-weekday{font-size:10px}.sad-monday-empty,.sad-monday-unavailable,.sad-form .sad-monday-day{min-height:39px}}
