@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './sad-public.css'
+import { SadAppointmentManage, type NewSadReceipt } from './SadAppointmentManage'
 
 // Link revogável do parceiro: o segredo fica no fragmento, fora da requisição HTTP.
 const token = window.location.hash.replace(/^#/, '')
@@ -46,6 +47,7 @@ export function SadPublicBooking() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [receipt, setReceipt] = useState<NewSadReceipt | null>(null)
 
   useEffect(() => {
     document.title = 'CAPO — Agendamento externo SAD | Nutrição'
@@ -77,8 +79,12 @@ export function SadPublicBooking() {
     setError('')
     setSuccess('')
     try {
-      await callSad({ action: 'book', start: selected, name: name.trim(), cms })
-      setSuccess(`Primeira consulta SAD confirmada para ${date.split('-').reverse().join('/')} às ${time(selected)}. Duração: 60 minutos.`)
+      const result = await callSad({ action: 'book', start: selected, name: name.trim(), cms })
+      if (typeof result.receipt !== 'string' || !/^[a-f0-9]{48}$/.test(result.receipt)) {
+        throw new Error('A consulta foi processada, mas o comprovante não foi retornado. Contate o CAPO antes de repetir o agendamento.')
+      }
+      setReceipt({ code: result.receipt, cms })
+      setSuccess(`Primeira consulta SAD registrada na agenda CAPO em ${date.split('-').reverse().join('/')} às ${time(selected)}. Guarde o código do comprovante abaixo para consultar, cancelar ou remarcar.`)
       setName('')
       setCms('')
       setSelected('')
@@ -155,6 +161,15 @@ export function SadPublicBooking() {
           </form>
         )}
       </section>
+      {receipt && <section className="sad-card sad-receipt-code">
+        <h2>Comprovante de agendamento</h2>
+        <p><strong>Código:</strong> <code>{receipt.code}</code></p>
+        <button type="button" onClick={() => void navigator.clipboard.writeText(receipt.code)}>
+          Copiar código do comprovante
+        </button>
+        <p>Guarde este código e o CMS. O comprovante não é recuperado publicamente.</p>
+      </section>}
+      <SadAppointmentManage latest={receipt} />
       <footer>Secretaria Municipal de Saúde de Pouso Alegre – MG<br/>
         Juntos construindo um mundo melhor.</footer>
     </main>
