@@ -91,7 +91,7 @@ export function SadPartnerAppointments({ latest }: { latest: { code: string; cms
         if (!mounted || current !== sequence) return
         setItems([])
         setActive(null)
-        setError(cause instanceof Error ? cause.message : 'Falha ao consultar agenda SAD.')
+        setError(cause instanceof Error ? cause.message : 'Falha ao consultar agenda Serviço de Estomaterapia.')
       } finally {
         if (mounted && current === sequence) setLoading(false)
       }
@@ -153,7 +153,7 @@ export function SadPartnerAppointments({ latest }: { latest: { code: string; cms
   }
 
   async function cancel(appointment: Appointment) {
-    if (busy || !window.confirm('Cancelar a consulta SAD de ' + appointment.patient_name +
+    if (busy || !window.confirm('Cancelar a consulta Serviço de Estomaterapia de ' + appointment.patient_name +
       ' em ' + dateTime(appointment.start) + ' e liberar o horário?')) return
     setBusy(true)
     setError('')
@@ -177,7 +177,7 @@ export function SadPartnerAppointments({ latest }: { latest: { code: string; cms
 
   return <section className="sad-card sad-manage" aria-labelledby="sad-partner-list">
     <div className="sad-heading">
-      <h2 id="sad-partner-list">Pacientes agendados — Administrativo SAD</h2>
+      <h2 id="sad-partner-list">Pacientes agendados — Administrativo Serviço de Estomaterapia</h2>
       <p>Agenda da Juliana · Consulte os pacientes e use o ícone para remarcar.</p>
     </div>
     <div className="sad-partner-period">
@@ -194,11 +194,11 @@ export function SadPartnerAppointments({ latest }: { latest: { code: string; cms
     </div>
     {message && <p className="sad-success" role="status">{message}</p>}
     {error && <p className="sad-error" role="alert">{error}</p>}
-    {loading ? <p>Consultando pacientes SAD agendados…</p> :
+    {loading ? <p>Consultando pacientes Serviço de Estomaterapia agendados…</p> :
       items.length === 0 ? <p>Nenhum paciente agendado no período selecionado.</p> :
       <div className="sad-partner-table-wrap">
         <table className="sad-partner-table">
-          <thead><tr><th>Data e horário</th><th>Paciente SAD</th><th>Consulta</th><th>Situação</th><th>Ação</th></tr></thead>
+          <thead><tr><th>Data e horário</th><th>Paciente Serviço de Estomaterapia</th><th>Consulta</th><th>Situação</th><th>Ação</th></tr></thead>
           <tbody>{items.map(item =>
             <tr key={item.id}>
               <td>{dateTime(item.start)}</td>
@@ -254,7 +254,7 @@ export function SadPartnerAppointments({ latest }: { latest: { code: string; cms
         </div>
       </div>
     </div>}
-    <p className="sad-privacy">Lista operacional restrita aos pacientes SAD da Juliana.
-      Este link deve ser compartilhado somente com o Administrativo autorizado do SAD.</p>
+    <p className="sad-privacy">Lista operacional restrita aos pacientes Serviço de Estomaterapia da Juliana.
+      Este link deve ser compartilhado somente com o Administrativo autorizado do Serviço de Estomaterapia.</p>
   </section>
 }
