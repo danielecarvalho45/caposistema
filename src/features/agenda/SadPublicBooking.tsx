@@ -55,7 +55,7 @@ export function SadPublicBooking() {
   const [receipt, setReceipt] = useState<NewSadReceipt | null>(null)
 
   useEffect(() => {
-    document.title = 'CAPO — Agendamento externo SAD | Nutrição'
+    document.title = 'CAPO — Agendamento externo Serviço de Estomaterapia | Nutrição'
     if (!date || !monday(date) || !/^[a-f0-9]{64}$/.test(token)) return
     let active = true
     let requestId = 0
@@ -103,7 +103,7 @@ export function SadPublicBooking() {
     }
   }, [date, kind])
 
-  // Grade oficial: todas as consultas SAD ocupam um horário de 30 minutos.
+  // Grade oficial: todas as consultas Serviço de Estomaterapia ocupam um horário de 30 minutos.
   const eligibleSlots = slots.filter((slot) => slot.minutes === 30)
 
   async function book(event: React.FormEvent<HTMLFormElement>) {
@@ -122,7 +122,7 @@ export function SadPublicBooking() {
         throw new Error('A consulta foi processada, mas o comprovante não foi retornado. Contate o CAPO antes de repetir o agendamento.')
       }
       setReceipt({ code: result.receipt, cms })
-      setSuccess(`${kind === 'retorno' ? 'Retorno SAD (30 minutos)' : 'Primeira consulta SAD (30 minutos)'} registrado na agenda CAPO em ${date.split('-').reverse().join('/')} às ${time(selected)}. Guarde o novo comprovante abaixo.`)
+      setSuccess(`${kind === 'retorno' ? 'Retorno Serviço de Estomaterapia (30 minutos)' : 'Primeira consulta Serviço de Estomaterapia (30 minutos)'} registrado na agenda CAPO em ${date.split('-').reverse().join('/')} às ${time(selected)}. Guarde o novo comprovante abaixo.`)
       setName('')
       setPreviousReceipt('')
       setCms('')
@@ -156,7 +156,7 @@ export function SadPublicBooking() {
       </header>
       <section className="sad-card">
         <div className="sad-heading">
-          <span className="sad-pill">SAD · Estabelecimento parceiro</span>
+          <span className="sad-pill">Serviço de Estomaterapia · Estabelecimento parceiro</span>
           <h1>Agendamento de Nutrição</h1>
           <p>Nutricionista Juliana Teixeira Rios Camargo</p>
           <small>Segundas-feiras · Horários oficiais do CAPO</small>
@@ -175,7 +175,7 @@ export function SadPublicBooking() {
                 Retorno — 30 minutos (1 horário)</label>
             </fieldset>
             {kind === 'retorno' && <p className="sad-privacy">
-              Para solicitar retorno, utilize o comprovante de um atendimento SAD anterior confirmado.
+              Para solicitar retorno, utilize o comprovante de um atendimento Serviço de Estomaterapia anterior confirmado.
             </p>}
             <div className="sad-agenda-selection">
               <h2>2. Agenda da Juliana — segundas-feiras</h2>
@@ -214,18 +214,18 @@ export function SadPublicBooking() {
               <input type="text" autoComplete="off" maxLength={48} required
                 value={previousReceipt}
                 onChange={event => setPreviousReceipt(event.target.value.toLowerCase().replace(/[^0-9a-f]/g,''))}
-                placeholder="Comprovante do atendimento SAD confirmado" />
+                placeholder="Comprovante do atendimento Serviço de Estomaterapia confirmado" />
             </label>}
-            <p className="sad-privacy">O paciente será identificado exclusivamente como SAD.
+            <p className="sad-privacy">O paciente será identificado exclusivamente como Serviço de Estomaterapia.
               Não será criado cadastro de paciente no CAPO.</p>
             {error && <p className="sad-error" role="alert">{error}</p>}
             {success && <p className="sad-success" role="status">{success}</p>}
             <button type="submit" disabled={!selected||!/^[0-9]{5,20}$/.test(cms)||submitting||
               (kind === 'primeira_consulta' && name.trim().length < 3)||
               (kind === 'retorno' && !/^[a-f0-9]{48}$/.test(previousReceipt))}>
-              {submitting ? 'Confirmando…' : kind === 'retorno' ? 'Confirmar retorno SAD (30 min)' : 'Confirmar primeira consulta SAD (30 min)'}
+              {submitting ? 'Confirmando…' : kind === 'retorno' ? 'Confirmar retorno Serviço de Estomaterapia (30 min)' : 'Confirmar primeira consulta Serviço de Estomaterapia (30 min)'}
             </button>
-            <small>Os retornos são vinculados a um atendimento SAD confirmado e usam a mesma agenda oficial da Juliana.</small>
+            <small>Os retornos são vinculados a um atendimento Serviço de Estomaterapia confirmado e usam a mesma agenda oficial da Juliana.</small>
           </form>
         )}
       </section>
