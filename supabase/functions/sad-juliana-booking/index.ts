@@ -18,7 +18,7 @@ function respond(body: unknown, code: number, origin: string) {
     "Access-Control-Allow-Headers": "content-type",
   };
   if (origins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
-  return new Response(JSON.stringify(body), { status: code, headers });
+  return new Response(code === 204 ? null : JSON.stringify(body), { status: code, headers });
 }
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin") ?? "";
