@@ -93,3 +93,7 @@
 .sad-partner-actions button{border:0;border-radius:10px;padding:12px 16px;background:#006bd9;color:#fff;font-weight:700;cursor:pointer}
 .sad-partner-actions .sad-partner-close{background:#e4eefa;color:#17365f}
 .sad-partner-actions button:disabled{background:#aabbd0;cursor:not-allowed}
+
+.sad-partner-row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.sad-partner-cancel{border:1px solid #dfbbb9;border-radius:9px;color:#9e2c26;background:#fff;padding:9px 12px;cursor:pointer;font-weight:700;white-space:nowrap}
+.sad-partner-cancel:disabled{opacity:.5;cursor:not-allowed}
