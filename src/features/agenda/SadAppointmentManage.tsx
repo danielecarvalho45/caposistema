@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import './sad-public.css'
-import { SadBrazilDateInput } from './SadBrazilDateInput'
+import { SadMondayAgendaPicker } from './SadMondayAgendaPicker'
 
 // O comprovante, CMS e token do estabelecimento são exigidos para toda operação.
 const partnerToken = window.location.hash.replace(/^#/, '')
@@ -146,10 +146,12 @@ export function SadAppointmentManage({latest}:{latest:NewSadReceipt|null}) {
           <button type="button" disabled={busy} onClick={()=>void cancel()}>
             Cancelar agendamento
           </button>
-          <label>Escolha outra segunda-feira
-            <SadBrazilDateInput label="Data da remarcação" value={newDay}
-              min={today()} max={today(120)} onChange={setNewDay}/>
-          </label>
+          <div className="sad-agenda-selection">
+            <h3>Escolha outra segunda-feira</h3>
+            <SadMondayAgendaPicker label="Agenda para remarcação da Juliana"
+              value={newDay} min={today()} max={today(120)}
+              excludeDate={day(details.start)} onChange={setNewDay}/>
+          </div>
           {newDay&&!monday(newDay)&&<p className="sad-error">Escolha uma segunda-feira.</p>}
           {newDay===day(details.start)&&<p className="sad-error">Escolha outra data.</p>}
           {newDay&&monday(newDay)&&newDay!==day(details.start)&&
