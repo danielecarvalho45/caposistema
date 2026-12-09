@@ -11,14 +11,15 @@ describe('Mensagem institucional de compartilhamento SAD', () => {
     email_2: 'coordenacao@example.org',
   }
   it('identifica profissional que agenda, coordenadora e nutricionista Juliana', () => {
-    const message = sadInviteMessage(contacts,'https://caposistema.pages.dev/agendamento-sad#token-de-teste')
+    const message = sadInviteMessage(contacts,'https://caposistema.pages.dev/agendamento-estomaterapia#token-de-teste')
     expect(message).toContain('Responsável Fictício')
     expect(message).toContain('Coordenadora Fictícia')
     expect(message).toContain('Juliana Teixeira Rios Camargo')
+    expect(message).toContain('Serviço de Estomaterapia')
     expect(message).toContain('segunda')
   })
-  it('preserva a identidade oficial e link de acesso ao SAD na mensagem', () => {
-    const link='https://caposistema.pages.dev/agendamento-sad#token-de-teste'
+  it('preserva a identidade oficial e link de acesso à Estomaterapia na mensagem', () => {
+    const link='https://caposistema.pages.dev/agendamento-estomaterapia#token-de-teste'
     const message = sadInviteMessage(contacts,link)
     expect(message).toContain('Centro de Apoio ao Paciente Oncológico')
     expect(message).toContain('Secretaria Municipal de Saúde')
