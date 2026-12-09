@@ -111,9 +111,7 @@ export function SadAppointmentManage({latest}:{latest:NewSadReceipt|null}) {
       setError(reason instanceof Error?reason.message:'Não foi possível remarcar.')
     }finally{setBusy(false)}
   }
-  const allowed=slots.filter(slot=>details?.kind==='retorno'||slot.minutes===60||
-    slots.some(next=>next.start===slot.end &&
-      Date.parse(next.end)-Date.parse(slot.start)===60*60000))
+  const allowed=slots.filter(slot=>slot.minutes===30)
   return <section className="sad-card sad-manage" aria-labelledby="sad-manage-title">
     <div className="sad-heading">
       <h2 id="sad-manage-title">Consultar, cancelar ou remarcar</h2>
@@ -156,14 +154,14 @@ export function SadAppointmentManage({latest}:{latest:NewSadReceipt|null}) {
           {newDay===day(details.start)&&<p className="sad-error">Escolha outra data.</p>}
           {newDay&&monday(newDay)&&newDay!==day(details.start)&&
             <fieldset disabled={busy||loading}>
-              <legend>Novos horários disponíveis ({details.kind==='retorno'?'30':'60'} minutos)</legend>
+              <legend>Novos horários disponíveis (30 minutos)</legend>
               <div className="sad-slots">
                 {allowed.map(slot=><label key={slot.start}
                   className={chosen===slot.start?'sad-slot is-active':'sad-slot'}>
                   <input type="radio" name="new-sad-slot" checked={chosen===slot.start}
                     onChange={()=>setChosen(slot.start)}/>
                   {time(slot.start)} – {time(new Date(
-                    Date.parse(slot.start)+(details.kind==='retorno'?slot.minutes:60)*60000).toISOString())}
+                    Date.parse(slot.start)+30*60000).toISOString())}
                 </label>)}
                 {loading?<p>Consultando vagas…</p>:allowed.length===0&&<p>Sem vagas nesta data.</p>}
               </div>
