@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './sad-public.css'
+import { SadBrazilDateInput } from './SadBrazilDateInput'
 
 // O comprovante, CMS e token do estabelecimento são exigidos para toda operação.
 const partnerToken = window.location.hash.replace(/^#/, '')
@@ -146,8 +147,8 @@ export function SadAppointmentManage({latest}:{latest:NewSadReceipt|null}) {
             Cancelar agendamento
           </button>
           <label>Escolha outra segunda-feira
-            <input type="date" value={newDay} min={today()} max={today(120)}
-              onChange={e=>setNewDay(e.target.value)}/>
+            <SadBrazilDateInput label="Data da remarcação" value={newDay}
+              min={today()} max={today(120)} onChange={setNewDay}/>
           </label>
           {newDay&&!monday(newDay)&&<p className="sad-error">Escolha uma segunda-feira.</p>}
           {newDay===day(details.start)&&<p className="sad-error">Escolha outra data.</p>}
