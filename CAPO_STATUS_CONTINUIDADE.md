@@ -101,6 +101,15 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Verificação SQL:** backfill encontrou 5 faltas familiares, incluindo Vinicius `pendente`; status da consulta original permaneceu `faltou`, nenhum futuro para ele foi criado; RLS habilitada e `anon` não pode executar a RPC de remarcação. Consulta apenas de leitura; nenhuma remarcação real foi disparada.
 - **Testes:** `tests/unit/family-no-show-admin-flow.test.ts` criado. Execução automatizada, build frontend, validação em sessão autorizada e publicação Cloudflare ainda precisam ser confirmados; não declarar homologação funcional plena.
 
+## 10/12/2026 — Auditoria de homologação de remarcação após falta (parcial)
+
+- **Escopo:** fluxo geral de faltosos familiares na Psicologia, aplicado a qualquer profissional autorizado; CAPO padrão e Estomaterapia preservados.
+- **Correção adicional durante a auditoria:** a RPC `get_family_agenda_booking_context_for_interface` selecionava atendimento histórico confirmado antes de falta posterior. Corrigida por `20261210174500_family_booking_context_latest_missed.sql`, migration aplicada `success=true` e contrato físico conferido; prioriza consulta agendada futura e, no restante, a ocorrência mais recente incluindo `faltou`.
+- **Conferência real sem inserir/alterar registros:** 5 ocorrências familiares constam na tabela de faltosos. Durante a auditoria, Vinicius já estava `reagendado`; a consulta de falta de 04/12 permanece `faltou`. Há um novo atendimento **11/12/2026 às 08:10**, com Scheilla e `rescheduled_from_id` vinculado à consulta faltosa, em situação `agendado`. A auditoria não criou essa consulta.
+- **Segurança:** RPC de remarcação continua sem EXECUTE para `anon`; RLS de followups ativada.
+- **BLOQUEIO DE HOMOLOGAÇÃO PLENA:** GitHub Actions `npm run build` reportou `failure` em `main` no commit documental anterior `76579722`, após a manutenção `ea0405b6` e no ajuste `d47d69d2`. Logs de job indisponíveis (erro 404). Assim não é possível afirmar build aprovado ou frontend publicado/homologado. A validação do fluxo de remarcação no banco é positiva para o caso já existente, mas ainda falta build verde, ensaio funcional de interface autorizada e confirmação do deploy.
+- **Preservação:** não alterar o retorno recém-criado, a falta original nem os dados de pacientes. Investigar e corrigir o build de forma estritamente cirúrgica antes da homologação total.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
