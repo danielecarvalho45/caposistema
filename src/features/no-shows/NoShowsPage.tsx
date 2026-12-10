@@ -13,6 +13,7 @@ import {
 import type { AccessContext } from '../../types/access'
 import { PatientWhatsAppButton } from '../../components/contact/PatientWhatsAppButton'
 import './no-shows-page.css'
+import { FamilyNoShowsPanel } from './FamilyNoShowsPanel'
 
 type NoShowsService = Pick<
   ReturnType<typeof getRpcService>,
@@ -281,6 +282,7 @@ export function NoShowsPage({
         </div>
       </header>
 
+      {!selectedId && authorized && <FamilyNoShowsPanel />}
       {selectedId && <div className="no-shows-status-tabs" aria-label="Visões de faltosos">
         {[
           ['faltas', 'Acompanhar faltas'],
