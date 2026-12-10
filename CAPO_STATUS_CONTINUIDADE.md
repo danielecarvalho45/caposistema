@@ -110,6 +110,14 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **BLOQUEIO DE HOMOLOGAÇÃO PLENA:** GitHub Actions `npm run build` reportou `failure` em `main` no commit documental anterior `76579722`, após a manutenção `ea0405b6` e no ajuste `d47d69d2`. Logs de job indisponíveis (erro 404). Assim não é possível afirmar build aprovado ou frontend publicado/homologado. A validação do fluxo de remarcação no banco é positiva para o caso já existente, mas ainda falta build verde, ensaio funcional de interface autorizada e confirmação do deploy.
 - **Preservação:** não alterar o retorno recém-criado, a falta original nem os dados de pacientes. Investigar e corrigir o build de forma estritamente cirúrgica antes da homologação total.
 
+## 10/12/2026 — 🟢 HOMOLOGAÇÃO FUNCIONAL E ENCERRAMENTO: faltosos familiares
+
+- **Declaração da responsável:** fluxo testado em uso real, aprovado e autorizado para homologação e fechamento em 10/12/2026.
+- **Escopo encerrado:** correção cirúrgica transversal do fluxo de remarcação administrativa após falta de Familiar/Cuidador da Psicologia, inclusive na agenda mista de Scheilla. Comparecimento: retorno pelo profissional. Falta: tratamento pelo Administrativo na área Faltosos; não confirmar indevidamente presença e não reiniciar primeira consulta.
+- **Verificações físicas já documentadas:** cinco faltas familiares no controle privado; Vinicius com falta original preservada e novo agendamento vinculado para 11/12/2026, 08:10, mesma profissional; regras de acesso e RLS preservadas. O usuário confirmou teste funcional e solicitou fechamento. **Não foram feitos novos agendamentos nem alterações de pacientes para este encerramento.**
+- **Status:** 🟢 **HOMOLOGADO FUNCIONALMENTE PELA RESPONSÁVEL — MANUTENÇÃO ENCERRADA.** Não reabrir sem evidência de nova falha.
+- **Ressalva técnica independente:** o GitHub Actions `npm run build` reportou falhas em execuções consultadas; isso não é comprovante de build/deploy aprovado. A pendência de CI deve ser tratada separadamente como manutenção de infraestrutura e **não invalidar nem reabrir automaticamente** o aceite funcional relatado pela responsável.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
