@@ -282,7 +282,7 @@ export function NoShowsPage({
         </div>
       </header>
 
-      {!selectedId && authorized && <FamilyNoShowsPanel />}
+      {!selectedId && canExecuteContact && <FamilyNoShowsPanel />}
       {selectedId && <div className="no-shows-status-tabs" aria-label="Visões de faltosos">
         {[
           ['faltas', 'Acompanhar faltas'],
