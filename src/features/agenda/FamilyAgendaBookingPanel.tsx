@@ -78,18 +78,19 @@ export function FamilyAgendaBookingPanel({
   const pendingPreviousAttendance = status === 'agendado' && previousIsPast
   const activeAppointment = status === 'confirmado' || (status === 'agendado' && !previousIsPast)
   const canReturn = ['confirmado', 'realizado'].includes(status)
+  const missedPrevious = status === 'faltou'
   const previousProfessionalId = val(appointment?.professional_id)
   const matchingProfessional = Boolean(professionalId && professionalId === previousProfessionalId)
   const eligibleReturnSlot = Boolean(canReturn && matchingProfessional && isPsychology && slotStart)
 
   useEffect(() => {
     if (!context) return
-    const kind = canReturn ? 'Retorno' : pendingPreviousAttendance
+    const kind = missedPrevious ? 'Falta — remarcação administrativa' : canReturn ? 'Retorno' : pendingPreviousAttendance
       ? 'Aguardando confirmação do atendimento anterior' : activeAppointment
       ? 'Consulta já agendada' : queueStatus === 'waiting'
         ? 'Primeiro atendimento — fila de Psicologia' : 'Avaliar situação do vínculo'
     onKindResolved?.(kind)
-  }, [context, canReturn, activeAppointment, pendingPreviousAttendance, queueStatus, onKindResolved])
+  }, [context, missedPrevious, canReturn, activeAppointment, pendingPreviousAttendance, queueStatus, onKindResolved])
 
   async function confirmPreviousAttendance() {
     if (!pendingPreviousAttendance || !appointment || busy) return
@@ -235,6 +236,7 @@ export function FamilyAgendaBookingPanel({
           slotDate: new Date(val(appointment.appointment_date))
             .toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }),
         }}>Abrir dia da consulta familiar na agenda oficial</Link></p>}
+      {missedPrevious && <p role="status">A consulta anterior foi registrada como falta. O próximo agendamento é atribuição do Administrativo no fluxo de Faltosos, sem registrar presença indevida nem reiniciar a primeira consulta. <Link to="/faltosos">Abrir Faltosos — Familiar/Cuidador</Link>.</p>}
       {canReturn && appointment && <>
         {!matchingProfessional && <p role="status">
           Para o retorno, selecione o mesmo psicólogo do atendimento anterior.
@@ -249,7 +251,7 @@ export function FamilyAgendaBookingPanel({
           onSaved={() => { onBooked(); void refresh() }}
           onFeedback={setFeedback} />}
       </>}
-      {!pendingPreviousAttendance && !activeAppointment && !canReturn && queueStatus === 'waiting' && <>
+      {!missedPrevious && !pendingPreviousAttendance && !activeAppointment && !canReturn && queueStatus === 'waiting' && <>
         <p>Familiar aguardando na fila de Psicologia. Escolha a especialidade Psicologia,
           um profissional elegível e um horário disponível acima.</p>
         <button type="button" disabled={busy || !professionalId || !slotStart || !isPsychology}
@@ -257,10 +259,10 @@ export function FamilyAgendaBookingPanel({
           {busy ? 'Validando…' : 'Confirmar agendamento do familiar'}
         </button>
       </>}
-      {!pendingPreviousAttendance && !activeAppointment && !canReturn && ['called', 'paused'].includes(queueStatus) &&
+      {!missedPrevious && !pendingPreviousAttendance && !activeAppointment && !canReturn && ['called', 'paused'].includes(queueStatus) &&
         <p>Familiar com fila {queueStatus === 'paused' ? 'pausada' : 'já chamada'}.
           Regularize a situação na Fila de Psicologia antes de gravar o agendamento.</p>}
-      {!pendingPreviousAttendance && !activeAppointment && !canReturn &&
+      {!missedPrevious && !pendingPreviousAttendance && !activeAppointment && !canReturn &&
         !['waiting', 'called', 'paused'].includes(queueStatus) && <>
         <p>Não há encaminhamento familiar aguardando agendamento.
           A inclusão na fila é necessária para a primeira consulta; o histórico será preservado.</p>
