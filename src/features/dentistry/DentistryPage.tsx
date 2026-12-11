@@ -254,10 +254,24 @@ export function DentistryPage({ accessContext, service }: Props) {
       setSelectedPatientId(null)
       setPatientQuery('')
       setReason('')
-      setFeedback(
-        'Encaminhamento odontológico registrado. Gere o PDF oficial antes da etapa administrativa.',
-      )
-      await loadReferrals()
+      // Emissão digital: após o registro médico, produzir e vincular
+      // automaticamente o PDF ao mesmo encaminhamento. O Administrativo
+      // já recebe a solicitação na sua fila, sem reentrada de dados.
+      const createdReferralId = result.data.referral_id
+      const updated = await rpcService.getDentistryReferralsForInterface(null, 50, 0)
+      const issued = updated.status === 'success'
+        ? updated.data.find((item) => item.referral_id === createdReferralId)
+        : null
+      if (issued) {
+        setReferrals(updated.status === 'success' ? updated.data : [])
+        setSelectedReferralId(createdReferralId)
+        await generatePdf(issued)
+      } else {
+        setFeedback(
+          'Encaminhamento registrado e enviado à fila administrativa, mas não foi possível gerar o PDF automaticamente. Consulte o registro antes de prosseguir.',
+        )
+        await loadReferrals()
+      }
     } else {
       setFeedback(
         errorMessage(result) ?? 'Não foi possível criar o encaminhamento.',
