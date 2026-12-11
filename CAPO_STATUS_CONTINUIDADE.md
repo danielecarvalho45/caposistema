@@ -152,6 +152,14 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Teste contratual:** `tests/unit/dentistry-admin-pending-pdf-visibility.test.ts` incluído. Não há comprovação de teste de interface em conta AO, build verde ou deploy. **Aguardando teste real e comando “homologar” para encerramento.**
 - **Regra de homologação:** quando a responsável disser “homologar”, é declaração de teste já realizado e autorização para registrar **HOMOLOGADO E ENCERRADO** no Documento Base, sem pedir novo teste.
 
+## 11/12/2026 — Continuidade da correção: erro de contrato em Odontologia recebido pelo Administrativo
+
+- **Evidência da interface real:** após corrigir o filtro de PDF, a tela do Administrativo passou a mostrar **“Resposta inválida de get_dentistry_referrals_for_interface: event_id deve ser texto não vazio.”** e nenhuma solicitação, mesmo com filtro `pending_approval`.
+- **Causa confirmada:** a RPC `get_dentistry_referrals_for_interface` construía `history` com `event_type,previous_status,new_status,detail,created_at,actor`. O parser em `src/lib/supabase/rpc.ts` exigia `event_id,event_type,from_status,to_status,detail,actor_name,actor_role,created_at`. Erro de contrato entre frontend e backend, **não falha do operador**.
+- **Correção cirúrgica aplicada:** migration `supabase/migrations/20261211194500_dentistry_event_contract_admin_list.sql`, aplicada com `success=true` ao Supabase, passando a emitir `event_id` real, `from_status`, `to_status`, `actor_name` e `actor_role=null` sem alterar os eventos históricos, seus status ou os atendimentos. Mantido o ajuste anterior que lista encaminhamentos sem PDF e mantém a barreira de PDF para começar/concluir.
+- **Conferência SQL read-only:** ambos os encaminhamentos de Ilton em 11/12 (`3e91d1c4...` e `48efc406...`) permanecem em `pending_approval`, `pdf=false`, com evento `issued` e `event_id`, `actor_name`, `from_status`, `to_status`, `actor_role` válidos no novo formato.
+- **Status:** 🟡 correção backend aplicada e conferida tecnicamente. **Aguardando teste da tela autenticada e homologação expressa;** não afirmar que foi validada em produção pelo operador. Nenhuma solicitação ou dado de paciente modificado.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
