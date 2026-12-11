@@ -188,6 +188,16 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Sem alterações nos encaminhamentos, nos objetos de storage, nas permissões do banco, no profissional emissor ou nos dados dos pacientes nesta etapa.**
 - **Status:** 🔴 não resolvido em produção; intervenção de interface comprometida no GitHub e pendente de publicação/teste. Aguardar evidência de funcionamento e comando `homologar` para encerrar.
 
+## 11/12/2026 — Correção solicitada: botão odontológico sem resposta e build bloqueado
+
+- **Usuária solicitou “corrija”** para a pendência do botão de geração de PDF do gestor titular, que não executava ação aparente.
+- **Código atualizado no main:** `src/features/dentistry/DentistryPage.tsx`, commit `604568d6294187d5e9b656ea7eb76d6550f2debf`. O fluxo `generatePdf` agora apresenta resposta imediata ao clique, trata ausência de privilégio e de serviço RPC sem retornos silenciosos, protege toda a operação com `try/catch/finally`, e informa erro ou sucesso dentro do painel do documento em `role=alert`. O comportamento anterior apresentava feedback apenas ao final da página e encerrava silenciosamente em situações não previstas.
+- **CI instrumentado:** workflow `.github/workflows/validate-build.yml` atualizado, commit `116c1931fdc68ff372fae9b51156be14c5dfe710`, para capturar `npm ci` e `npm run build` em logs e enviar artefatos de diagnóstico mesmo em falha.
+- **Bloqueio:** o novo workflow `48852424880` também terminou em `failure`, e o GitHub devolveu `steps:null`, `logs_url:null`, sem artifacts; tentativa de buscar os logs resultou `BlobNotFound 404`. Portanto a falha de CI **não foi identificada ou corrigida**, e não foi possível verificar publicação no Cloudflare. Não afirmar deploy, funcionamento ou homologação.
+- **Supabase:** ambos encaminhamentos odontológicos de Ilton seguem sem PDF e sem objeto no storage no momento da última inspeção; não foram alterados por esta correção de código.
+- **Pendência técnica prioritária:** inspecionar no GitHub Actions web o erro do run `48852424880` (etapa de setup/runner/npm/build), corrigir raiz, obter build verde, confirmar deploy Cloudflare e testar fluxo real do gestor titular. Acesso atual não permite essas verificações completas.
+- **Status:** 🔴 **MANUTENÇÃO ABERTA — NÃO HOMOLOGADA**.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
