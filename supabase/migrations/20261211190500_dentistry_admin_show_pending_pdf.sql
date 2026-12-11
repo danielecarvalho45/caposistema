@@ -123,7 +123,7 @@ begin
   limit v_limit
   offset v_offset;
 end;
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public.get_dentistry_referrals_for_interface(text,integer,integer) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.get_dentistry_referrals_for_interface(text,integer,integer) TO authenticated;
