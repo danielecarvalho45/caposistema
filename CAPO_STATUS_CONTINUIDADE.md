@@ -215,6 +215,14 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Estado dos dados na última consulta:** solicitações de Jerusa e Rita seguem pendentes sem PDF vinculado; nenhum agendamento/encaminhamento médico foi recriado, editado ou cancelado.
 - **Situação:** 🟡 correções backend e frontend no main; 🔴 **geração pelo gestor titular no site ainda não comprovada** por teste autenticado nem publicação verificada. Não homologar ou encerrar sem relato de sucesso.
 
+## 11/12/2026 — Causa definitiva identificada: upload PDF odontológico rejeitado por permissão do helper RLS
+
+- **Evidência real enviada pela gestora titular:** ao clicar **Gerar PDF como gestor titular**, interface apresentou `permission denied for function capo_storage_document_access` (print da página `Odontologia → Encaminhamentos recebidos`).
+- **Causa confirmada no catálogo PostgreSQL:** `private.capo_storage_document_access(text,text)` estava com `proacl={postgres=X/postgres}`, `has_function_privilege('authenticated',...,'EXECUTE')=false`, embora a política ativa `storage.objects.capo_documents_authenticated_insert` invoque explicitamente `private.capo_storage_document_access(name,'insert')`. O `REVOKE ALL ... FROM PUBLIC,anon,authenticated` introduzido na migration `20261211200500_dentistry_titular_pdf_generation.sql` removeu a execução necessária à própria política RLS, bloqueando upload de PDF do gestor e possivelmente de outros módulos do bucket. **Regressão técnica da manutenção anterior, não erro do operador.**
+- **Correção cirúrgica em produção:** migration `supabase/migrations/20261211213000_restore_storage_document_policy_execute.sql`, aplicada no Supabase com `success=true` e registrada no commit `28e748a27130b5fff8ea1b1c7fa1711d8d2fda8c`: `GRANT EXECUTE ON FUNCTION private.capo_storage_document_access(text,text) TO authenticated`. Não expor schema via RPC, não modificar função, lógica de autorização, RLS ou dados.
+- **Conferência pós-correção:** `authenticated_execute=true`, `anon_execute=false`, `private_schema_access=true`, a política de inserção continua ativa; os dois encaminhamentos odontológicos do Ilton continuam com PDF pendente até a geração real pelo gestor. A autorização interna do helper limita o upload ao usuário/paciente/encaminhamento permitido.
+- **Status:** 🟡 **CORREÇÃO TÉCNICA APLICADA; TESTE REAL DO PDF/UPLOAD PELO GESTOR TITULAR PENDENTE**. Quando a titular confirmar que gerou e baixou o documento e disser `homologar`, registrar HOMOLOGADO E ENCERRADO, sem novos testes repetitivos.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
