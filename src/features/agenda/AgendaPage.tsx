@@ -2729,7 +2729,10 @@ export function AgendaPage({
       const {data,error} = await client.rpc(family || (isScheillaFlow && familyPsychologyCards.some(item => String(item.appointment_id) === id)) ? 'capo_scheilla_family_continuity' : isDaniloFlow ? 'capo_danilo_individual_continuity' : 'capo_scheilla_individual_continuity', {p_appointment_id:id,p_interval_days:days ?? null,p_specific_start:specific ?? null,p_request_reschedule:request})
       const result = data as {status?: string; interval_days?: number; appointment_id?: string; appointment_date?: string; target?: string} | null
       if (error || !result) {
-        setIndividualFeedback(error?.message ?? 'Retorno não confirmado. Tente novamente.')
+        const message = error?.message ?? 'Retorno não confirmado. Tente novamente.'
+        setIndividualFeedback(request && /[Nn]ão existe retorno para remarcar/.test(message)
+          ? 'Não existe retorno futuro para remarcar. Escolha Semanal, Quinzenal ou Data específica para programar o próximo atendimento; a presença já registrada permanece preservada.'
+          : message)
         return
       }
       setContinuityResult(result)
@@ -3619,6 +3622,13 @@ export function AgendaPage({
                     } finally {setBusyAppointmentId(null)}
                   }}>{item.label}</button>)}
               </div>
+              <button type="button" className="agenda-slot-schedule-button"
+                disabled={busyAppointmentId !== null}
+                onClick={closeContinuity}
+                aria-label="OK, fechar janela de continuidade"
+                style={{marginTop:'1rem',width:'100%'}}>
+                OK — Fechar janela
+              </button>
               {isDaniloFlow && continuityResult?.status === 'choose_interval' && continuityResult.appointment_id && (
                 <button type="button" disabled={busyAppointmentId !== null} onClick={async () => {
                   const id = pendingIndividualReturn
