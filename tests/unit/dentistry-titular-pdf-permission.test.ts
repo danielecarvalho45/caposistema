@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 const read = (path: string) => readFileSync(resolve(process.cwd(),path),'utf8')
 const sql = read('supabase/migrations/20261211200500_dentistry_titular_pdf_generation.sql')
 const ui = read('src/features/dentistry/DentistryPage.tsx')
+const pdf = read('src/lib/pdf/capo-dentistry-referral-pdf.ts')
 describe('PDF odontológico por gestor titular sem alterar autoria médica', () => {
   it('autoriza apenas administrador ou médico emissor e preserva auditoria', () => {
     expect(sql).toContain("v_is_titular := public.has_app_role('administrador')")
@@ -20,8 +21,8 @@ describe('PDF odontológico por gestor titular sem alterar autoria médica', () 
   })
   it('identifica quem gerou documento e não finge assinatura médica', () => {
     expect(ui).toContain('Gerar PDF no modelo aprovado')
-    expect(ui).toContain('professionalRegistration')
-    expect(ui).toContain('A geração administrativa não substitui assinatura')
+    expect(pdf).toContain('data.physicianRegistration')
+    expect(pdf).toContain('Não constitui assinatura médica digital.')
     expect(ui).toContain("documentField(document, 'requesting_professional_registration')")
   })
 })
