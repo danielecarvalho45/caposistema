@@ -81,34 +81,86 @@ function dentistryPdfWrap(value: string, width = 88) {
   return output
 }
 
+function dentistryDateTime(value: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return 'Não informada'
+  return date.toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  })
+}
+
 function buildDentistryOfficialPdf(
   referral: DentistryReferral,
-  professionalRegistration: string | null,
+  document: DentistryDocumentState,
+  professionalRegistration: string,
   generatedByName: string,
   administrativeGeneration: boolean,
 ) {
   const generatedAt = new Date()
+  const birthDate = documentField(document, 'patient_birth_date') ?? 'Não informada'
+  const originalDate = documentField(document, 'original_referral_created_at')
+    ?? referral.created_at
+  const description = referral.operational_reason.trim()
   const lines = [
-    'ENCAMINHAMENTO ODONTOLÓGICO',
+    'ENCAMINHAMENTO MÉDICO PARA ODONTOLOGIA',
     '',
-    `Paciente: ${referral.patient_name}`,
-    `CMS: ${referral.cms ?? '—'}`,
-    `Nº CAPO: ${referral.patient_number ?? '—'}`,
-    `Destino: ${referral.destination ?? 'Odontologia - Secretaria Municipal de Saúde'}`,
+    'IDENTIFICAÇÃO DO PACIENTE',
+    `Nome completo: ${referral.patient_name}`,
+    `Data de nascimento: ${birthDate}`,
+    `Cartão Nacional de Saúde (CNS/CMS): ${referral.cms ?? 'Não informado'}`,
+    `Nº CAPO: ${referral.patient_number ?? 'Não informado'}`,
     '',
-    'Encaminhamento / informações relevantes:',
-    referral.operational_reason,
+    'DESTINO',
+    'Odontologia - Secretaria Municipal de Saúde de Pouso Alegre - MG',
     '',
-    `Médico Clínico: ${referral.requesting_professional_name}`,
-    `CRM do médico emissor: ${professionalRegistration ?? 'Não informado'}`,
+    'SOLICITAÇÃO MÉDICA',
+    'Encaminho o(a) paciente acima identificado(a) para avaliação odontológica',
+    'e condutas pertinentes, conforme avaliação do serviço de destino.',
+    `Data do encaminhamento original: ${dentistryDateTime(originalDate)}`,
+    '',
+    'JUSTIFICATIVA DO ENCAMINHAMENTO',
+    description,
+    '',
+    'PROCEDIMENTO OU AVALIAÇÃO SOLICITADA',
+    'Conforme descrição original acima. Não há campo específico no registro.',
+    '',
+    'PRIORIDADE',
+    '( ) Rotina    ( ) Urgente',
+    'Não consta prioridade em campo próprio no encaminhamento original.',
+    '',
+    'OBSERVAÇÕES COMPLEMENTARES',
+    'Não registradas separadamente no encaminhamento original.',
+    '',
+    'MÉDICO SOLICITANTE',
+    `Nome: ${referral.requesting_professional_name}`,
+    `CRM: ${professionalRegistration}`,
+    '',
+    'Assinatura e carimbo: _______________________________________',
+    '',
     ...(administrativeGeneration ? [
-      `Cópia do encaminhamento emitido pelo médico, gerada administrativamente por: ${generatedByName}`,
-      'A geração administrativa não altera a autoria ou a indicação médica.',
+      'IDENTIFICAÇÃO DA GERAÇÃO ADMINISTRATIVA',
+      `Documento gerado por: ${generatedByName}`,
+      'A geração administrativa não substitui assinatura nem altera autoria médica.',
+      '',
     ] : []),
-    `Data de geração do documento: ${generatedAt.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', hour12: false })}`,
-  ].flatMap((line) => dentistryPdfWrap(line))
+    'Documento emitido a partir das informações originais registradas no CAPO.',
+  ].flatMap((line) => dentistryPdfWrap(line, 78))
 
-  return buildCapoDocumentPdf(lines, { fontSize: 10, lineHeight: 14, linesPerPage: 40, generatedBy: generatedByName, generatedByRole: administrativeGeneration ? 'Gestor titular — geração administrativa de documento médico' : 'Médico Clínico Geral', generatedAt })
+  // O layout oficial compartilhado aplica o timbre CAPO, a paleta azul,
+  // tipografia Helvetica, títulos destacados, paginação e rodapé auditável.
+  return buildCapoDocumentPdf(lines, {
+    fontSize: 10,
+    lineHeight: 15,
+    linesPerPage: 34,
+    reportLayout: true,
+    generatedBy: generatedByName,
+    generatedByRole: administrativeGeneration
+      ? 'Gestor titular - geração administrativa'
+      : 'Médico solicitante',
+    generatedAt,
+  })
 }
 
 export function DentistryPage({ accessContext, service }: Props) {
@@ -376,6 +428,7 @@ export function DentistryPage({ accessContext, service }: Props) {
       || accessContext.full_name?.trim() || accessContext.username
     const blob = buildDentistryOfficialPdf(
       referral,
+      document,
       issuerRegistration,
       generatorName,
       !isOwnMedicalReferral,
