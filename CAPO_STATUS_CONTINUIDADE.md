@@ -223,6 +223,14 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Conferência pós-correção:** `authenticated_execute=true`, `anon_execute=false`, `private_schema_access=true`, a política de inserção continua ativa; os dois encaminhamentos odontológicos do Ilton continuam com PDF pendente até a geração real pelo gestor. A autorização interna do helper limita o upload ao usuário/paciente/encaminhamento permitido.
 - **Status:** 🟡 **CORREÇÃO TÉCNICA APLICADA; TESTE REAL DO PDF/UPLOAD PELO GESTOR TITULAR PENDENTE**. Quando a titular confirmar que gerou e baixou o documento e disser `homologar`, registrar HOMOLOGADO E ENCERRADO, sem novos testes repetitivos.
 
+## 11/12/2026 — Correção cirúrgica do erro remanescente da Odontologia: evento `pdf_generated`
+
+- **Relato:** gestora titular informou "odonto ainda com erro" após restauração do privilégio do helper de Storage.
+- **Auditoria real de logs do Supabase em 11/12/2026 19:10:31 UTC:** o upload de arquivo PDF da paciente Jerusa foi bem-sucedido no bucket `capo-documents` (POST 200, `ObjectCreated:Post`), mas a RPC `register_dentistry_pdf_for_interface` retornou HTTP 400 / SQLSTATE 23514, erro `new row for relation "dentistry_referral_events" violates check constraint "dentistry_referral_events_type_check"`. A tentativa registra `event_type='pdf_generated'` que não era aceito pela constraint física (somente `issued,admin_started,admin_completed,admin_cancelled`). O registro do documento fez rollback; o PDF já enviado permaneceu no bucket, sem vínculo ao encaminhamento.
+- **Correção aplicada diretamente no Supabase:** migration `supabase/migrations/20261211194000_allow_dentistry_pdf_generated_audit_event.sql` (commit `0b3da892337c3400b686e0656508ead1885b672f`), `success=true`. Ajustada **somente** a constraint `dentistry_referral_events_type_check` para admitir adicionalmente `pdf_generated`; demais quatro eventos mantidos, sem desativar trigger de auditoria, RLS ou regra de autorização.
+- **Verificação após migração:** `pg_get_constraintdef` confirma os cinco eventos permitidos; trigger `trg_audit_dentistry_referral_events` permanece ativo. Os pedidos de Jerusa e Rita permanecem `pending_approval`, sem `document_pdf_path` vinculado; há **um arquivo órfão** da tentativa anterior da Jerusa no Storage e nenhum arquivo para Rita. Não excluir o arquivo ou efetivar vínculo diretamente sem a identidade/ação do gestor.
+- **Estado:** 🟡 correção técnica efetuada; aguardando **teste real** do botão novamente em sessão gestora e confirmação de sucesso/baixar PDF. Não homologado.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
