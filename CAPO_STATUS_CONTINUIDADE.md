@@ -170,6 +170,14 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Teste contratual adicionado:** `tests/unit/dentistry-titular-pdf-permission.test.ts`. **Teste em sessão autenticada, build, deploy e homologação ainda pendentes**. Não encerrar até declaração “homologar”.
 - **Alerta de governança:** a geração administrativa de PDF representa a reprodução documental de encaminhamento médico já emitido; **não é nova prescrição nem assinatura médica**, portanto deve manter nome e registro do médico emissor e identidade/auditoria do gerador.
 
+## 11/12/2026 — PDF odontológico: usuária informa que não gera (pendência aberta)
+
+- **Relato:** após habilitação do gestor titular e tentativa real, usuária informou “não gera”.
+- **Inspeção read-only do Supabase:** ambas as solicitações odontológicas de Ilton, Jerusa e Rita, permanecem com `document_pdf_path=NULL`, `document_pdf_generated_at=NULL` e **zero objetos** no bucket `capo-documents` em `dentistry/<referral_id>/`. Não há evidência de geração/upload realizado em nenhuma dessas solicitações.
+- **Revisão:** a permissão titular de registro e storage da migration `20261211200500_dentistry_titular_pdf_generation.sql` está aplicada. Foi identificado também erro de frontend no pós-sucesso: a UI colocava diretamente o resultado da RPC `register_dentistry_pdf_for_interface` no estado do documento; o JSON de registro não possui `pdf_available`, portanto, mesmo após sucesso, a UI continuaria mostrando “Gerar PDF” em vez de “Visualizar/Baixar”. Corrigido em `src/features/dentistry/DentistryPage.tsx`: reconsulta o documento para definir o estado correto, ou mostra estado confirmado localmente. **A causa da ausência de upload no caso atual não está comprovada**; pode envolver versão da interface, falha de upload, erro de sessão ou erro no cliente.
+- **Publicação/CI:** workflow `Validate production build` no GitHub falhou para commits `8dc9470...` e `c3d0024...`. O histórico disponível não expôs logs de build (consulta de logs retornou 404). Sem comprovação de deploy atualizado da interface Cloudflare; portanto **não declarar problema resolvido em produção**. A implementação depende de CI/build e publicação confirmadas antes de revalidar funcionalmente o botão.
+- **Segurança:** sem novas permissões amplas; não alterou documento, solicitação médica, nome do emissor, CRM, status, pacientes ou RLS. **Pendente** identificar erro exato de sessão/deploy, publicar frontend e testar upload/registro/visualização com conta de gestor titular; aguardar homologação da responsável.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
