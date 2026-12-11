@@ -415,9 +415,20 @@ export function DentistryPage({ accessContext, service }: Props) {
     }
     const document = documentResult.data as DentistryDocumentState
     if (document.pdf_available === true) {
-      setFeedback('Já existe PDF oficial vinculado. Utilize Visualizar PDF ou Baixar PDF.')
-      setDocumentState(document)
-      return
+      if (!canGenerateAsTitular) {
+        setFeedback('Já existe PDF oficial vinculado. Utilize Visualizar PDF ou Baixar PDF.')
+        setDocumentState(document)
+        return
+      }
+      const confirmed = window.confirm(
+        'Atualizar o encaminhamento odontológico para o modelo CAPO aprovado? ' +
+        'O PDF anterior será preservado no histórico do armazenamento. ' +
+        'A autoria e a justificativa médica não serão modificadas.',
+      )
+      if (!confirmed) {
+        setFeedback('Atualização do PDF cancelada. Documento anterior preservado.')
+        return
+      }
     }
     const issuerRegistration = documentField(document, 'requesting_professional_registration')
     if (!issuerRegistration) {
@@ -767,12 +778,18 @@ export function DentistryPage({ accessContext, service }: Props) {
                 <button type="button" disabled={busy} onClick={() => void openPdf(selectedReferral, true)}>
                   Baixar PDF
                 </button>
+                {canGenerateAsTitular &&
+                  ['pending_approval', 'in_progress'].includes(selectedReferral.status) && (
+                    <button type="button" disabled={busy} onClick={() => void generatePdf(selectedReferral)}>
+                      Atualizar PDF para o modelo aprovado
+                    </button>
+                  )}
               </div>
             ) : (canGenerateAsTitular || (canIssue &&
               backendAccess?.professional_id === selectedReferral.requesting_professional_id)) &&
               ['pending_approval', 'in_progress'].includes(selectedReferral.status) ? (
               <button type="button" disabled={busy || documentLoading} onClick={() => void generatePdf(selectedReferral)}>
-                {canGenerateAsTitular && !canIssue ? 'Gerar PDF como gestor titular' : 'Gerar PDF oficial'}
+                {canGenerateAsTitular && !canIssue ? 'Gerar PDF no modelo aprovado' : 'Gerar PDF oficial'}
               </button>
             ) : (
               <p>PDF oficial ainda não disponível para este encaminhamento.</p>
