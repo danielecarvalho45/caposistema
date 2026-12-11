@@ -276,6 +276,15 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Sem SQL nesta alteração** e nenhuma modificação feita aos dados de pacientes, encaminhamentos, PDFs históricos ou RLS. Não reabrir a regra do campo assinatura: a decisão mais recente elimina essa necessidade no modelo digital.
 - **Status:** 🟢 implementação no branch main. 🔴 **publicação Cloudflare não confirmada, geração real automática, reemissão dos PDFs de Jerusa/Rita e download ainda não homologados**. Prosseguir até verificação, sem declarar envio externo que não ocorreu.
 
+## 11/12/2026 — Correção de mensagem técnica exposta em Remanejamento de Agenda
+
+- **Erro visto pela usuária na interface:** `Resposta inválida de get_agenda_remanejamento_pending_for_interface: RPC não cadastrada na camada CAPO.`
+- **Causa verificada no `src/lib/supabase/rpc.ts`:** o método `getAgendaRemanejamentoPending` já invocava `execute` para esta operação, mas o `switch` em `createSupabaseTransport` não tinha o `case` correspondente, lançando `contractError` local antes de chamar o Supabase. O mesmo ocorreria com o detalhe `get_agenda_remanejamento_request_for_interface`.
+- **Banco conferido:** as duas funções existem em `public`: `get_agenda_remanejamento_pending_for_interface(p_start_date date,p_end_date date,p_professional_id uuid)` e `get_agenda_remanejamento_request_for_interface(p_request_id uuid)`. Não é falta de migration, dados ou autorização comprovada.
+- **Correção cirúrgica `src/lib/supabase/rpc.ts`:** acrescentadas as duas operações à lista do transporte Supabase com argumentos corretos e `p_professional_id = null` quando ausente. Commit `0902749990d24701ed458d89577f17f03fb2555f`. Sem alteração SQL, dados, agenda, RLS, autoria ou permissões.
+- **Teste de regressão cadastral:** `tests/unit/agenda-remanejamento-rpc-registration.test.ts`. Ainda não há evidência de CI funcional/publicação no Cloudflare.
+- **Estado:** 🟢 código corrigido no `main`. 🟡 publicação e confirmação do erro resolvido no site em produção **pendentes**.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
