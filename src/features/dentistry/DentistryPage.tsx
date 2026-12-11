@@ -338,30 +338,38 @@ export function DentistryPage({ accessContext, service }: Props) {
   async function generatePdf(referral: DentistryReferral) {
     const isOwnMedicalReferral = canIssue &&
       backendAccess?.professional_id === referral.requesting_professional_id
-    if ((!isOwnMedicalReferral && !canGenerateAsTitular) ||
-      !rpcService.registerDentistryPdfForInterface ||
-      !rpcService.getDentistryReferralDocumentForInterface ||
-      busy) return
+    if (busy) {
+      setFeedback('Há uma operação de documento em andamento.')
+      return
+    }
+    if (!isOwnMedicalReferral && !canGenerateAsTitular) {
+      setFeedback('Seu perfil não possui autorização para gerar este documento.')
+      return
+    }
+    if (!rpcService.registerDentistryPdfForInterface ||
+      !rpcService.getDentistryReferralDocumentForInterface) {
+      setFeedback('Serviço de documentos indisponível nesta versão do CAPO.')
+      return
+    }
 
     setBusy(true)
+    setFeedback('Verificando encaminhamento e autorização para geração do PDF…')
+    try {
     const documentResult = await rpcService.getDentistryReferralDocumentForInterface(referral.referral_id)
     if (documentResult.status !== 'success') {
       setFeedback(documentResult.status === 'error'
         ? documentResult.error.message : 'Não foi possível validar o documento do encaminhamento.')
-      setBusy(false)
       return
     }
     const document = documentResult.data as DentistryDocumentState
     if (document.pdf_available === true) {
       setFeedback('Já existe PDF oficial vinculado. Utilize Visualizar PDF ou Baixar PDF.')
       setDocumentState(document)
-      setBusy(false)
       return
     }
     const issuerRegistration = documentField(document, 'requesting_professional_registration')
     if (!issuerRegistration) {
       setFeedback('CRM do médico emissor não localizado. Documento não gerado.')
-      setBusy(false)
       return
     }
     const generatorName = accessContext.real_identity.full_name?.trim()
@@ -382,7 +390,6 @@ export function DentistryPage({ accessContext, service }: Props) {
 
     if (uploadError) {
       setFeedback(uploadError.message)
-      setBusy(false)
       return
     }
 
@@ -413,7 +420,13 @@ export function DentistryPage({ accessContext, service }: Props) {
           : 'O banco não confirmou o documento odontológico.',
       )
     }
-    setBusy(false)
+    } catch (cause) {
+      setFeedback(cause instanceof Error
+        ? `Não foi possível gerar o PDF: ${cause.message}`
+        : 'Ocorreu uma falha inesperada ao gerar o PDF odontológico.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function openPdf(referral: DentistryReferral, download: boolean) {
@@ -688,6 +701,7 @@ export function DentistryPage({ accessContext, service }: Props) {
             ) : (
               <p>PDF oficial ainda não disponível para este encaminhamento.</p>
             )}
+            {feedback && <p className="dentistry-feedback" role="alert" aria-live="polite">{feedback}</p>}
             <h3>Histórico do encaminhamento</h3>
             {selectedReferral.history.length === 0 ? (
               <p>Nenhum evento registrado.</p>
