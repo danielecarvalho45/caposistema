@@ -140,8 +140,10 @@ export function DentistryPage({ accessContext, service }: Props) {
   const localCapabilityAuthorized =
     accessContext.capabilities.includes(DENTISTRY_CAPABILITY)
   const isClinicalContext = accessContext.primary_context.code === 'profissional'
-  const isAdministrativeContext = ['administrador', 'administrativo_operacional'].includes(
-    accessContext.primary_context.code,
+  // Perfis acumulados devem preservar as funcionalidades autorizadas pelo backend.
+  // O contexto principal pode ser de Coordenação mesmo quando há papel Administrativo.
+  const isAdministrativeContext = accessContext.roles.some((role) =>
+    ['administrador', 'administrativo_operacional'].includes(role.code),
   )
   const canIssue =
     isClinicalContext &&
@@ -451,7 +453,7 @@ export function DentistryPage({ accessContext, service }: Props) {
         <p>
           {isClinicalContext
             ? 'Preencha o encaminhamento, gere o PDF oficial e acompanhe o histórico da sua emissão.'
-            : 'Receba o encaminhamento odontológico, consulte o PDF oficial e registre a providência administrativa.'}
+            : 'Receba o encaminhamento odontológico assim que emitido. Encaminhamentos sem PDF ficam visíveis como pendentes de documento e não podem ser iniciados até a geração do PDF oficial.'}
           {isClinicalContext && backendAccess?.professional_name
             ? ` Emissor atual: ${backendAccess.professional_name}.`
             : ''}
@@ -580,10 +582,15 @@ export function DentistryPage({ accessContext, service }: Props) {
                   <p>
                     <strong>Motivo:</strong> {referral.operational_reason}
                   </p>
+                  {canManage && documentState && selectedReferral?.referral_id === referral.referral_id && documentState.pdf_available !== true &&
+                    <p role="status">PDF oficial pendente — solicite ao médico emissor antes de iniciar o processamento.</p>}
                   {canManage && (
                     <div className="dentistry-actions">
                       {referral.status === 'pending_approval' && (
-                        <button type="button" onClick={() => void act(referral, 'start')}>
+                        <button type="button"
+                          disabled={busy || (selectedReferral?.referral_id === referral.referral_id && documentState?.pdf_available === false)}
+                          title={selectedReferral?.referral_id === referral.referral_id && documentState?.pdf_available === false ? 'Aguardando PDF oficial emitido pelo médico' : undefined}
+                          onClick={() => void act(referral, 'start')}>
                           {actionLabels.start}
                         </button>
                       )}
