@@ -178,6 +178,16 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Publicação/CI:** workflow `Validate production build` no GitHub falhou para commits `8dc9470...` e `c3d0024...`. O histórico disponível não expôs logs de build (consulta de logs retornou 404). Sem comprovação de deploy atualizado da interface Cloudflare; portanto **não declarar problema resolvido em produção**. A implementação depende de CI/build e publicação confirmadas antes de revalidar funcionalmente o botão.
 - **Segurança:** sem novas permissões amplas; não alterou documento, solicitação médica, nome do emissor, CRM, status, pacientes ou RLS. **Pendente** identificar erro exato de sessão/deploy, publicar frontend e testar upload/registro/visualização com conta de gestor titular; aguardar homologação da responsável.
 
+## 11/12/2026 — Odontologia: clique em “Gerar PDF” sem resposta (investigação em curso)
+
+- **Relato confirmado:** gestora titular clica em “Gerar PDF” e não ocorre ação visível.
+- **Verificação de dados:** ambos os encaminhamentos de Ilton (Jerusa e Rita) continuam em `pending_approval`, com campos de PDF nulos e nenhum objeto no storage `capo-documents/dentistry/<id>/`. Não afirmar que PDF foi gerado.
+- **Causa visual demonstrável no código:** `generatePdf` possuía `return` silencioso quando a guarda falhava, não envolvia o fluxo inteiro em `try/catch/finally`, e apresentava o estado de erro/progresso apenas no rodapé da página (fora do painel do botão). Essa implementação podia aparentar clique sem efeito tanto em exceção JavaScript como em feedback fora do campo de visão.
+- **Mitigação no frontend (`604568d...`):** troca dos retornos silenciosos por feedback textual, indicação imediata “Verificando encaminhamento e autorização…”, captura de falhas inesperadas com `try/catch/finally`, estado `busy` restaurado e feedback `role=alert` dentro do painel do documento. Mantidos requisitos de autenticação/autorização e CRM médico.
+- **Bloqueio operacional ainda vigente:** workflow GitHub `Validate production build` segue **falhando** (inclusive para commit `604568d...`). Não foi possível obter log/confirmar deploy Cloudflare; não declarar correção publicada ou funcionamento homologado. Exige diagnóstico da falha de build e confirmação de publicação no ambiente real. Teste em sessão autorizada ainda não executado.
+- **Sem alterações nos encaminhamentos, nos objetos de storage, nas permissões do banco, no profissional emissor ou nos dados dos pacientes nesta etapa.**
+- **Status:** 🔴 não resolvido em produção; intervenção de interface comprometida no GitHub e pendente de publicação/teste. Aguardar evidência de funcionamento e comando `homologar` para encerrar.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
