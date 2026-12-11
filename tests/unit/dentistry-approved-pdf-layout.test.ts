@@ -2,41 +2,40 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const source = readFileSync(resolve(process.cwd(), 'src/features/dentistry/DentistryPage.tsx'), 'utf8')
+const read = (file: string) => readFileSync(resolve(process.cwd(), file), 'utf8')
+const pdf = read('src/lib/pdf/capo-dentistry-referral-pdf.ts')
+const transport = read('src/lib/pdf/capo-transport-request-pdf.ts')
+const ui = read('src/features/dentistry/DentistryPage.tsx')
 
-describe('Encaminhamento médico para Odontologia — modelo aprovado CAPO', () => {
-  const pdf = source.slice(
-    source.indexOf('function buildDentistryOfficialPdf('),
-    source.indexOf('export function DentistryPage'),
-  )
-
-  it('usa o gerador visual compartilhado com timbre, fonte e títulos do CAPO', () => {
-    expect(pdf).toContain('buildCapoDocumentPdf(lines, {')
-    expect(pdf).toContain('reportLayout: true')
-    expect(pdf).toContain('fontSize: 10')
-    expect(pdf).toContain('lineHeight: 15')
+describe('Odontologia — encaminhamento digital pronto para encaminhamento, padrão Transporte CAPO', () => {
+  it('reusa o timbre, fontes e identidade visual do Transporte', () => {
+    for (const token of ['getCapoDocumentLogoJpeg', 'Helvetica-Bold', 'Helvetica',
+      'darkBlue', 'heading(', 'field(', 'Página ', 'CENTRO DE APOIO AO']) {
+      expect(pdf).toContain(token)
+      expect(transport).toContain(token)
+    }
+    expect(ui).toContain("from '../../lib/pdf/capo-dentistry-referral-pdf'")
   })
 
-  it('preenche paciente, data de nascimento, CNS, número CAPO e data original', () => {
-    expect(pdf).toContain("'patient_birth_date'")
-    expect(pdf).toContain("'original_referral_created_at'")
-    expect(pdf).toContain('referral.patient_name')
-    expect(pdf).toContain('referral.cms')
-    expect(pdf).toContain('referral.patient_number')
-    expect(pdf).toContain('dentistryDateTime(originalDate)')
+  it('não exige assinatura, carimbo, marcações ou espaços para preenchimento', () => {
+    expect(pdf).not.toMatch(/Assinatura e carimbo:|\( \) Rotina|\( \) Urgente|_{5,}/)
+    expect(pdf).toContain('ENCAMINHAMENTO MÉDICO PARA ODONTOLOGIA')
+    expect(pdf).toContain('IDENTIFICAÇÃO E EMISSÃO DIGITAL')
   })
 
-  it('preserva a descrição médica e mantém campos não registrados sem inferência clínica', () => {
-    expect(pdf).toContain('referral.operational_reason.trim()')
-    expect(pdf).toContain('( ) Rotina    ( ) Urgente')
-    expect(pdf).toContain('Não consta prioridade em campo próprio')
-    expect(pdf).toContain('Não há campo específico no registro.')
+  it('traz somente dados cadastrados, autoria médica e identificação do gerador', () => {
+    for (const field of ['patientName', 'birthDate', 'cms', 'capoNumber',
+      'originalReferralDate', 'referralReason', 'requestingPhysician',
+      'physicianRegistration', 'generatedBy', 'referralId']) {
+      expect(pdf).toContain('data.' + field)
+    }
+    expect(pdf).toContain('Não constitui assinatura médica digital.')
   })
 
-  it('inclui médico, CRM, assinatura em branco e atribuição administrativa explícita', () => {
-    expect(pdf).toContain('referral.requesting_professional_name')
-    expect(pdf).toContain('professionalRegistration')
-    expect(pdf).toContain('Assinatura e carimbo:')
-    expect(pdf).toContain('A geração administrativa não substitui assinatura')
+  it('emite automaticamente o PDF depois de registrar pedido médico, sem alterar autoria', () => {
+    expect(ui).toContain('await generatePdf(issued)')
+    expect(ui).toContain('setSelectedReferralId(createdReferralId)')
+    expect(ui).toContain('getDentistryReferralsForInterface(null, 50, 0)')
+    expect(ui).toContain('registerDentistryPdfForInterface')
   })
 })
