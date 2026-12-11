@@ -134,6 +134,14 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Não realizado:** nenhum novo agendamento de paciente foi inserido, pois a identidade do paciente urgente não foi informada; apenas liberada a janela previamente cadastrada. A primeira consulta de Nutrição continua obedecendo 60 minutos (dois blocos de 30); retorno, regra própria. A programação oficial exige sessão autenticada e contexto CAPO.
 - **Teste contratual adicionado:** `tests/unit/capo-juliana-monday-urgent-exception.test.ts`. Build, deploy do frontend e teste em sessão autenticada ainda não confirmados. Aguardar teste real e comando "homologar" da responsável para registrar encerramento no Documento Base.
 
+## 11/12/2026 — 🟢 HOMOLOGAÇÃO E ENCERRAMENTO: urgência Nutrição CAPO em 14/12
+
+- **Aceite expresso da responsável:** “homologado e agendado”. Teste real realizado pela responsável com agendamento efetivado via sistema.
+- **Escopo homologado:** liberação cirúrgica da janela CAPO excepcional em 14/12/2026, das 08h10 às 09h10, na agenda da nutricionista Juliana Teixeira Rios Camargo, mantendo reserva das demais vagas de segunda-feira para a Estomaterapia.
+- **Resultado:** 🟢 **HOMOLOGADO FUNCIONALMENTE E AGENDADO — MANUTENÇÃO ENCERRADA**.
+- **Proteções:** manter separação CAPO/Estomaterapia, horários previamente ocupados, duração de primeira consulta de Nutrição, RLS, auditoria e dados históricos. Nenhuma nova alteração técnica realizada neste encerramento.
+- **Observação:** a aprovação funcional é declaração da responsável após teste no sistema; eventuais problemas de build/CI ou publicação não são certificados por este aceite e ficam em trilha técnica independente. Não reabrir esta manutenção sem nova falha comprovada.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
