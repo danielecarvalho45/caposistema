@@ -160,6 +160,16 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Conferência SQL read-only:** ambos os encaminhamentos de Ilton em 11/12 (`3e91d1c4...` e `48efc406...`) permanecem em `pending_approval`, `pdf=false`, com evento `issued` e `event_id`, `actor_name`, `from_status`, `to_status`, `actor_role` válidos no novo formato.
 - **Status:** 🟡 correção backend aplicada e conferida tecnicamente. **Aguardando teste da tela autenticada e homologação expressa;** não afirmar que foi validada em produção pelo operador. Nenhuma solicitação ou dado de paciente modificado.
 
+## 11/12/2026 — Gestor titular autorizado a gerar PDF de encaminhamento odontológico emitido pelo médico
+
+- **Solicitação expressa:** permitir que a usuária `daniele`, papel `administrador` confirmado no Supabase, gere o PDF dos encaminhamentos odontológicos previamente emitidos pelo médico Ilton, sem adulterar autoria.
+- **Correção cirúrgica aplicada no Supabase:** migration `supabase/migrations/20261211200500_dentistry_titular_pdf_generation.sql`, aplicação `success=true`. A RPC `register_dentistry_pdf_for_interface` e política de inserção em storage `private.capo_storage_document_access` permitem agora o papel **administrador**, além do médico efetivamente emissor; **não** liberam o perfil administrativo_operacional para geração. Preservados verificação de sessão, aceite do termo, profissional emissor autorizado, contexto do paciente, caminho `dentistry/<referral_uuid>/...`, extensão PDF, arquivo existente, status permitido e evento auditável `pdf_generated` com `actor_account_id` real. O responsável por gerar fica em `document_pdf_generated_by`.
+- **CRM original do médico:** `get_dentistry_referral_document_for_interface` retorna `requesting_professional_registration` consultado no cadastro do **médico que criou o encaminhamento**, não do gestor. Em 11/12, o cadastro do Ilton continha `CRM-MG75071`.
+- **Interface:** `src/features/dentistry/DentistryPage.tsx` oferece **“Gerar PDF como gestor titular”** em Odontologia → Encaminhamentos recebidos quando usuário possui papel administrador e backend autoriza gestão. A geração consulta documento e CRM oficiais; recusa novo arquivo se já houver PDF vinculado; mantém dados originais do encaminhamento e marca o PDF como gerado administrativamente por identidade real do gestor, sem simular emissão/assinatura médica. Médicos continuam podendo gerar os próprios PDFs.
+- **Conferência técnica read-only:** permissão de administrador presente na função de registro, no storage e na RPC de documento; dois encaminhamentos odontológicos do Ilton continuam pendentes e ainda sem PDF, preservados; nenhuma situação foi alterada.
+- **Teste contratual adicionado:** `tests/unit/dentistry-titular-pdf-permission.test.ts`. **Teste em sessão autenticada, build, deploy e homologação ainda pendentes**. Não encerrar até declaração “homologar”.
+- **Alerta de governança:** a geração administrativa de PDF representa a reprodução documental de encaminhamento médico já emitido; **não é nova prescrição nem assinatura médica**, portanto deve manter nome e registro do médico emissor e identidade/auditoria do gerador.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
