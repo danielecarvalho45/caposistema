@@ -231,6 +231,13 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Verificação após migração:** `pg_get_constraintdef` confirma os cinco eventos permitidos; trigger `trg_audit_dentistry_referral_events` permanece ativo. Os pedidos de Jerusa e Rita permanecem `pending_approval`, sem `document_pdf_path` vinculado; há **um arquivo órfão** da tentativa anterior da Jerusa no Storage e nenhum arquivo para Rita. Não excluir o arquivo ou efetivar vínculo diretamente sem a identidade/ação do gestor.
 - **Estado:** 🟡 correção técnica efetuada; aguardando **teste real** do botão novamente em sessão gestora e confirmação de sucesso/baixar PDF. Não homologado.
 
+## 11/12/2026 — Não conformidade: PDF odontológico atual não corresponde ao modelo aprovado
+
+- **Relato expresso da gestora titular:** “o pdf aprovado de odontologia não foi esse”.
+- **Auditoria das fontes:** `CAPO_MATRIZ_FUNCIONAL_DE_PERFIS_E_AUTOMACOES_2026-09-12.md`, seção 18.12, define que o documento do Dr. Ilton deve acompanhar o encaminhamento e estar disponível para Visualizar/Download no Administrativo. **Não contém o layout visual aprovado, nem o PDF/arte original.** O gerador atualmente instalado em `src/features/dentistry/DentistryPage.tsx` (`buildDentistryOfficialPdf`) constrói um PDF textual genérico contendo paciente/CMS/Nº CAPO/destino/motivo/médico/CRM/data e rodapé; não há evidência documental de que esse layout tenha sido aprovado.
+- **Decisão de preservação:** não homologar nem substituir o modelo aprovado por documento genérico; não inventar timbre, campos, assinaturas ou disposição visual. Solicitar/relocalizar o **PDF ou imagem de referência efetivamente homologado** e adaptar o gerador somente depois de comparar fielmente o original. A titular pode gerar documentos operacionais após correção técnica, mas **o formato gerado não está aprovado para uso institucional**.
+- **Estado:** 🔴 NÃO CONFORMIDADE VISUAL/DOCUMENTAL, manutenção aberta. Nenhuma alteração automática de encaminhamento ou documento nesta verificação.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
