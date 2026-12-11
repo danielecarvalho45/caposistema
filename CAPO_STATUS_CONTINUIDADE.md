@@ -142,6 +142,16 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Proteções:** manter separação CAPO/Estomaterapia, horários previamente ocupados, duração de primeira consulta de Nutrição, RLS, auditoria e dados históricos. Nenhuma nova alteração técnica realizada neste encerramento.
 - **Observação:** a aprovação funcional é declaração da responsável após teste no sistema; eventuais problemas de build/CI ou publicação não são certificados por este aceite e ficam em trilha técnica independente. Não reabrir esta manutenção sem nova falha comprovada.
 
+## 11/12/2026 — Correção cirúrgica: Odontologia de Ilton invisível ao Administrativo
+
+- **Relato:** as duas solicitações odontológicas emitidas por Ilton em 11/12 não apareciam em **Odontologia → Encaminhamentos recebidos**.
+- **Causa física comprovada:** `get_dentistry_referrals_for_interface` filtrava, apenas para Administração, `r.document_pdf_path IS NOT NULL AND r.document_pdf_generated_at IS NOT NULL`. Os dois encaminhamentos reais estavam em `pending_approval`, com eventos `issued` válidos, mas sem PDF. Portanto não chegavam à consulta administrativa até o PDF ser gerado, apesar de já terem sido emitidos.
+- **Correção de backend aplicada:** `20261211190500_dentistry_admin_show_pending_pdf.sql`, migration `success=true`. Administrador/AO passa a consultar imediatamente todas as solicitações odontológicas autorizadas no contexto, inclusive sem PDF, mantendo filtros de paciente, emissor, status, ambiente, sessão, termo e privilégio. A RPC `manage_dentistry_referral_for_interface` **continua exigindo o PDF** para ações `start` e `complete`; sem liberar processamento irregular.
+- **Correção de interface:** `src/features/dentistry/DentistryPage.tsx` reconhece perfis administrativos acumulados (`accessContext.roles`, em vez de apenas `primary_context`), mostra pendência de PDF no item selecionado, desabilita iniciar quando `documentState.pdf_available=false` e informa que médico emissor deve gerar o PDF antes do processamento.
+- **Verificação read-only após aplicação:** a condição antiga de filtragem de PDFs desapareceu da RPC de listagem; a guarda de PDF da RPC de processamento permaneceu; os dois encaminhamentos de Ilton continuam gravados e sem PDF, sem mudanças de situação. Nenhum agendamento ou dado clínico foi alterado.
+- **Teste contratual:** `tests/unit/dentistry-admin-pending-pdf-visibility.test.ts` incluído. Não há comprovação de teste de interface em conta AO, build verde ou deploy. **Aguardando teste real e comando “homologar” para encerramento.**
+- **Regra de homologação:** quando a responsável disser “homologar”, é declaração de teste já realizado e autorização para registrar **HOMOLOGADO E ENCERRADO** no Documento Base, sem pedir novo teste.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
