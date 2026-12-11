@@ -84,6 +84,8 @@ function dentistryPdfWrap(value: string, width = 88) {
 function buildDentistryOfficialPdf(
   referral: DentistryReferral,
   professionalRegistration: string | null,
+  generatedByName: string,
+  administrativeGeneration: boolean,
 ) {
   const generatedAt = new Date()
   const lines = [
@@ -98,11 +100,15 @@ function buildDentistryOfficialPdf(
     referral.operational_reason,
     '',
     `Médico Clínico: ${referral.requesting_professional_name}`,
-    `CRM: ${professionalRegistration ?? 'Não informado'}`,
-    `Data da emissão: ${generatedAt.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', hour12: false })}`,
+    `CRM do médico emissor: ${professionalRegistration ?? 'Não informado'}`,
+    ...(administrativeGeneration ? [
+      `Cópia do encaminhamento emitido pelo médico, gerada administrativamente por: ${generatedByName}`,
+      'A geração administrativa não altera a autoria ou a indicação médica.',
+    ] : []),
+    `Data de geração do documento: ${generatedAt.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', hour12: false })}`,
   ].flatMap((line) => dentistryPdfWrap(line))
 
-  return buildCapoDocumentPdf(lines, { fontSize: 10, lineHeight: 14, linesPerPage: 40, generatedBy: referral.requesting_professional_name, generatedByRole: 'Médico Clínico Geral', generatedAt })
+  return buildCapoDocumentPdf(lines, { fontSize: 10, lineHeight: 14, linesPerPage: 40, generatedBy: generatedByName, generatedByRole: administrativeGeneration ? 'Gestor titular — geração administrativa de documento médico' : 'Médico Clínico Geral', generatedAt })
 }
 
 export function DentistryPage({ accessContext, service }: Props) {
@@ -151,6 +157,9 @@ export function DentistryPage({ accessContext, service }: Props) {
     localCapabilityAuthorized
   const canManage =
     isAdministrativeContext &&
+    Boolean(backendAccess?.can_manage)
+  const canGenerateAsTitular =
+    accessContext.roles.some((role) => role.code === 'administrador') &&
     Boolean(backendAccess?.can_manage)
   const authorized = backendAccess
     ? canIssue || canManage
@@ -327,21 +336,45 @@ export function DentistryPage({ accessContext, service }: Props) {
   }
 
   async function generatePdf(referral: DentistryReferral) {
-    if (
-      !canIssue ||
-      backendAccess.professional_id !== referral.requesting_professional_id ||
+    const isOwnMedicalReferral = canIssue &&
+      backendAccess?.professional_id === referral.requesting_professional_id
+    if ((!isOwnMedicalReferral && !canGenerateAsTitular) ||
       !rpcService.registerDentistryPdfForInterface ||
-      busy
-    ) return
+      !rpcService.getDentistryReferralDocumentForInterface ||
+      busy) return
 
+    setBusy(true)
+    const documentResult = await rpcService.getDentistryReferralDocumentForInterface(referral.referral_id)
+    if (documentResult.status !== 'success') {
+      setFeedback(documentResult.status === 'error'
+        ? documentResult.error.message : 'Não foi possível validar o documento do encaminhamento.')
+      setBusy(false)
+      return
+    }
+    const document = documentResult.data as DentistryDocumentState
+    if (document.pdf_available === true) {
+      setFeedback('Já existe PDF oficial vinculado. Utilize Visualizar PDF ou Baixar PDF.')
+      setDocumentState(document)
+      setBusy(false)
+      return
+    }
+    const issuerRegistration = documentField(document, 'requesting_professional_registration')
+    if (!issuerRegistration) {
+      setFeedback('CRM do médico emissor não localizado. Documento não gerado.')
+      setBusy(false)
+      return
+    }
+    const generatorName = accessContext.real_identity.full_name?.trim()
+      || accessContext.full_name?.trim() || accessContext.username
     const blob = buildDentistryOfficialPdf(
       referral,
-      accessContext.professional_registration,
+      issuerRegistration,
+      generatorName,
+      !isOwnMedicalReferral,
     )
     const storagePath =
       `dentistry/${referral.referral_id}/encaminhamento-odontologico-${Date.now()}.pdf`
 
-    setBusy(true)
     setFeedback('Gerando e registrando PDF odontológico oficial…')
     const { error: uploadError } = await getSupabaseClient()
       .storage.from('capo-documents')
@@ -634,11 +667,11 @@ export function DentistryPage({ accessContext, service }: Props) {
                   Baixar PDF
                 </button>
               </div>
-            ) : canIssue &&
-              backendAccess?.professional_id === selectedReferral.requesting_professional_id &&
+            ) : (canGenerateAsTitular || (canIssue &&
+              backendAccess?.professional_id === selectedReferral.requesting_professional_id)) &&
               ['pending_approval', 'in_progress'].includes(selectedReferral.status) ? (
-              <button type="button" disabled={busy} onClick={() => void generatePdf(selectedReferral)}>
-                Gerar PDF oficial
+              <button type="button" disabled={busy || documentLoading} onClick={() => void generatePdf(selectedReferral)}>
+                {canGenerateAsTitular && !canIssue ? 'Gerar PDF como gestor titular' : 'Gerar PDF oficial'}
               </button>
             ) : (
               <p>PDF oficial ainda não disponível para este encaminhamento.</p>
