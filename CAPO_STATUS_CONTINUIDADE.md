@@ -205,6 +205,16 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Próxima ação operacional necessária:** examinar o banner/erro da execução no GitHub Actions (permissões, limite/uso de Actions ou indisponibilidade do runner) e restabelecer a capacidade de iniciar jobs; depois executar build real e confirmar integração e deploy Cloudflare. Não modificar produção nem prometer deploy enquanto não houver runner.
 - **Não homologado:** correções do botão PDF continuam no código, mas funcionalidade no site não foi validada.
 
+## 11/12/2026 — Continuidade cirúrgica do PDF odontológico (gestor titular)
+
+- **Demanda:** correção funcional do fluxo de documento dos encaminhamentos já existentes de Ilton, sem novo encaminhamento e sem alterar dados de pacientes.
+- **Backend revisado:** `register_dentistry_pdf_for_interface` admite role `administrador`; `private.capo_storage_document_access` admite upload pelo administrador para encaminhamento médico válido e ativo; `get_dentistry_referral_document_for_interface` fornece registro do médico emissor. Contexto de paciente `capo_assert_patient_write_context` é isolamento de homologação e não exige reabertura de atendimento do paciente. Sem nova mudança de permissão, trigger ou RLS.
+- **Frontend previamente corrigido:** `generatePdf` apresenta progresso, erro e resultado dentro do painel; guarda de função não permanece silenciosa; após registro, reconsulta PDF para alterar UI para visualizar/baixar.
+- **Correção complementar no main (`0d6c8d00c378a3dab542329fb239e1e73faf1f5b`):** `openPdf` pré-abre a aba ainda dentro do clique, antes de consultas assíncronas, para evitar bloqueio pelo navegador; erro de pop-up informado; download pelo link temporário com `download`; execução envolvida em `try/catch/finally` para nunca deixar interface travada em `busy`. Teste contratual incluído `tests/unit/dentistry-pdf-visualization-regression.test.ts`.
+- **Restrição diagnosticada:** GitHub Actions job `48852424880` falhou com `runner_id=0`, `steps=[]`, sem logs, antes de `npm ci` e `vite build`. **Importante:** GitHub Actions CI e Cloudflare Pages são serviços distintos; falha do CI **não comprova por si só** que o Cloudflare deixou de publicar. Não foi possível verificar release real do Cloudflare Pages com ferramentas atuais. Não afirmar bloqueio de deploy como fato confirmado, nem compilação verde.
+- **Estado dos dados na última consulta:** solicitações de Jerusa e Rita seguem pendentes sem PDF vinculado; nenhum agendamento/encaminhamento médico foi recriado, editado ou cancelado.
+- **Situação:** 🟡 correções backend e frontend no main; 🔴 **geração pelo gestor titular no site ainda não comprovada** por teste autenticado nem publicação verificada. Não homologar ou encerrar sem relato de sucesso.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
