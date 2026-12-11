@@ -118,6 +118,14 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Status:** 🟢 **HOMOLOGADO FUNCIONALMENTE PELA RESPONSÁVEL — MANUTENÇÃO ENCERRADA.** Não reabrir sem evidência de nova falha.
 - **Ressalva técnica independente:** o GitHub Actions `npm run build` reportou falhas em execuções consultadas; isso não é comprovante de build/deploy aprovado. A pendência de CI deve ser tratada separadamente como manutenção de infraestrutura e **não invalidar nem reabrir automaticamente** o aceite funcional relatado pela responsável.
 
+## 11/12/2026 — Manutenção cirúrgica: janela de continuidade da Scheilla não fecha após tentar remarcar
+
+- **Relato:** Scheilla iniciou atendimento, tentou remarcação e a janela permanecia exibida após OK.
+- **Diagnóstico em leitura:** código `AgendaPage.tsx` mantém a janela aberta quando a RPC de remarcação retorna erro; o fluxo de remarcação pressupõe retorno futuro preexistente. No banco, atendimento familiar da Scheilla às 08:10 em 11/12 consta `confirmado`, mas sem novo retorno posterior; portanto a tentativa de remarcar não tem consulta futura a alterar. Correlação plausível com o relato; sem reprodução do clique em sessão autenticada, não declarar causa definitiva.
+- **Correção cirúrgica:** `AgendaPage.tsx` passa a exibir mensagem explícita quando não existe retorno futuro e sugere programar retorno por Semanal, Quinzenal ou Data específica. Botão **OK — Fechar janela** sempre disponível no diálogo de continuidade após a operação, inclusive em erro, vinculado ao `closeContinuity()` que limpa estados e oculta a janela. Solicitação administrativa bem-sucedida já fecha automaticamente, comportamento preservado.
+- **Proteções:** não alterar confirmação de presença, consulta antiga, agendamento futuro, regras RPC, RLS, histórico ou fluxo de outras especialidades. Não disparado agendamento real.
+- **Validação:** teste de contrato `tests/unit/scheilla-continuity-dialog-close.test.ts` incluído. Build, teste automatizado e publicação da interface ainda não confirmados. **Aguardando teste real e homologação da responsável** (quando ela disser homologar, registrar encerramento no Documento Base).
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
