@@ -238,6 +238,14 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Decisão de preservação:** não homologar nem substituir o modelo aprovado por documento genérico; não inventar timbre, campos, assinaturas ou disposição visual. Solicitar/relocalizar o **PDF ou imagem de referência efetivamente homologado** e adaptar o gerador somente depois de comparar fielmente o original. A titular pode gerar documentos operacionais após correção técnica, mas **o formato gerado não está aprovado para uso institucional**.
 - **Estado:** 🔴 NÃO CONFORMIDADE VISUAL/DOCUMENTAL, manutenção aberta. Nenhuma alteração automática de encaminhamento ou documento nesta verificação.
 
+## 11/12/2026 — VERDE: modelo do encaminhamento médico odontológico aprovado pela titular
+
+- **Homologação expressa da titular:** após apresentação do modelo e esclarecimento de que os dados serão preenchidos automaticamente, a titular respondeu **VERDE**, aprovando o modelo documental proposto, com campo de **prioridade (Rotina/Urgente)** e campo de **assinatura do médico**.
+- **Modelo aprovado:** timbre oficial do CAPO / Secretaria Municipal de Saúde de Pouso Alegre – MG; identificação do paciente (nome, data de nascimento, CNS/CMS e Nº CAPO); destino odontológico; data do encaminhamento; justificativa médica; procedimento ou avaliação solicitada; prioridade; observações disponíveis; médico solicitante identificado com nome e CRM; campo para assinatura/carimbo do médico.
+- **Preenchimento:** automático e exclusivamente a partir dos registros existentes e autorizados no CAPO; não inventar dados médicos faltantes nem tratar geração administrativa como assinatura médica. Identificar separadamente o Gestor Titular que gerou o PDF e preservar a autoria médica.
+- **Fluxo:** o Gestor Titular gera, visualiza e baixa o PDF a partir do encaminhamento existente, sem exigir nova emissão pelo médico e com documento vinculado ao paciente/encaminhamento e auditoria. Encaminhamentos já existentes, inclusive os do Ilton, devem usar o novo modelo após implementação.
+- **Estado:** 🟢 **MODELO E REGRAS DOCUMENTAIS HOMOLOGADOS**. 🔴 **IMPLEMENTAÇÃO TÉCNICA DO GERADOR NESSE MODELO, EVENTUAL AJUSTE DE CAMPOS DE ORIGEM, PUBLICAÇÃO E TESTE REAL AINDA PENDENTES**. Não confundir homologação do modelo com homologação da geração em produção. Não reabrir campos já aprovados sem problema concreto.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
