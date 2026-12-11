@@ -4550,6 +4550,19 @@ export function createSupabaseTransport(
           p_response:
             typeof args?.p_response === 'string' ? args.p_response : undefined,
         })
+      case 'get_agenda_remanejamento_pending_for_interface':
+        return client.rpc(operation, {
+          p_start_date: String(args?.p_start_date ?? ''),
+          p_end_date: String(args?.p_end_date ?? ''),
+          p_professional_id:
+            typeof args?.p_professional_id === 'string' && args.p_professional_id.trim()
+              ? args.p_professional_id
+              : null,
+        })
+      case 'get_agenda_remanejamento_request_for_interface':
+        return client.rpc(operation, {
+          p_request_id: String(args?.p_request_id ?? ''),
+        })
       case 'get_prescription_renewal_doctors_for_interface':
         return client.rpc(operation)
       case 'create_prescription_renewal_for_interface':
