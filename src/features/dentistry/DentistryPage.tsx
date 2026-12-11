@@ -8,7 +8,7 @@ import {
 } from '../../lib/supabase/rpc'
 import type { AccessContext } from '../../types/access'
 import { getSupabaseClient } from '../../lib/supabase/client'
-import { buildCapoDocumentPdf } from '../../lib/pdf/capo-document-pdf'
+import { buildDentistryOfficialPdf } from '../../lib/pdf/capo-dentistry-referral-pdf'
 import './dentistry-page.css'
 
 const DENTISTRY_CAPABILITY = 'emitir_encaminhamento_odontologico_externo'
@@ -58,29 +58,6 @@ function documentField(record: DentistryDocumentState | null, key: string) {
   return typeof value === 'string' && value.trim() ? value : null
 }
 
-function dentistryPdfWrap(value: string, width = 88) {
-  const output: string[] = []
-  for (const paragraph of value.replace(/\r/g, '').split('\n')) {
-    const words = paragraph.trim().split(/\s+/).filter(Boolean)
-    if (!words.length) {
-      output.push('')
-      continue
-    }
-    let line = ''
-    for (const word of words) {
-      const next = line ? `${line} ${word}` : word
-      if (next.length > width) {
-        if (line) output.push(line)
-        line = word
-      } else {
-        line = next
-      }
-    }
-    if (line) output.push(line)
-  }
-  return output
-}
-
 function dentistryDateTime(value: string) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return 'Não informada'
@@ -88,78 +65,6 @@ function dentistryDateTime(value: string) {
     timeZone: 'America/Sao_Paulo',
     day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit', hour12: false,
-  })
-}
-
-function buildDentistryOfficialPdf(
-  referral: DentistryReferral,
-  document: DentistryDocumentState,
-  professionalRegistration: string,
-  generatedByName: string,
-  administrativeGeneration: boolean,
-) {
-  const generatedAt = new Date()
-  const birthDate = documentField(document, 'patient_birth_date') ?? 'Não informada'
-  const originalDate = documentField(document, 'original_referral_created_at')
-    ?? referral.created_at
-  const description = referral.operational_reason.trim()
-  const lines = [
-    'ENCAMINHAMENTO MÉDICO PARA ODONTOLOGIA',
-    '',
-    'IDENTIFICAÇÃO DO PACIENTE',
-    `Nome completo: ${referral.patient_name}`,
-    `Data de nascimento: ${birthDate}`,
-    `Cartão Nacional de Saúde (CNS/CMS): ${referral.cms ?? 'Não informado'}`,
-    `Nº CAPO: ${referral.patient_number ?? 'Não informado'}`,
-    '',
-    'DESTINO',
-    'Odontologia - Secretaria Municipal de Saúde de Pouso Alegre - MG',
-    '',
-    'SOLICITAÇÃO MÉDICA',
-    'Encaminho o(a) paciente acima identificado(a) para avaliação odontológica',
-    'e condutas pertinentes, conforme avaliação do serviço de destino.',
-    `Data do encaminhamento original: ${dentistryDateTime(originalDate)}`,
-    '',
-    'JUSTIFICATIVA DO ENCAMINHAMENTO',
-    description,
-    '',
-    'PROCEDIMENTO OU AVALIAÇÃO SOLICITADA',
-    'Conforme descrição original acima. Não há campo específico no registro.',
-    '',
-    'PRIORIDADE',
-    '( ) Rotina    ( ) Urgente',
-    'Não consta prioridade em campo próprio no encaminhamento original.',
-    '',
-    'OBSERVAÇÕES COMPLEMENTARES',
-    'Não registradas separadamente no encaminhamento original.',
-    '',
-    'MÉDICO SOLICITANTE',
-    `Nome: ${referral.requesting_professional_name}`,
-    `CRM: ${professionalRegistration}`,
-    '',
-    'Assinatura e carimbo: _______________________________________',
-    '',
-    ...(administrativeGeneration ? [
-      'IDENTIFICAÇÃO DA GERAÇÃO ADMINISTRATIVA',
-      `Documento gerado por: ${generatedByName}`,
-      'A geração administrativa não substitui assinatura nem altera autoria médica.',
-      '',
-    ] : []),
-    'Documento emitido a partir das informações originais registradas no CAPO.',
-  ].flatMap((line) => dentistryPdfWrap(line, 78))
-
-  // O layout oficial compartilhado aplica o timbre CAPO, a paleta azul,
-  // tipografia Helvetica, títulos destacados, paginação e rodapé auditável.
-  return buildCapoDocumentPdf(lines, {
-    fontSize: 10,
-    lineHeight: 15,
-    linesPerPage: 34,
-    reportLayout: true,
-    generatedBy: generatedByName,
-    generatedByRole: administrativeGeneration
-      ? 'Gestor titular - geração administrativa'
-      : 'Médico solicitante',
-    generatedAt,
   })
 }
 
@@ -437,13 +342,21 @@ export function DentistryPage({ accessContext, service }: Props) {
     }
     const generatorName = accessContext.real_identity.full_name?.trim()
       || accessContext.full_name?.trim() || accessContext.username
-    const blob = buildDentistryOfficialPdf(
-      referral,
-      document,
-      issuerRegistration,
-      generatorName,
-      !isOwnMedicalReferral,
-    )
+    const blob = buildDentistryOfficialPdf({
+      patientName: referral.patient_name,
+      birthDate: documentField(document, 'patient_birth_date') ?? 'Não informada',
+      cms: referral.cms,
+      capoNumber: referral.patient_number,
+      originalReferralDate: dentistryDateTime(
+        documentField(document, 'original_referral_created_at') ?? referral.created_at,
+      ),
+      referralReason: referral.operational_reason,
+      requestingPhysician: referral.requesting_professional_name,
+      physicianRegistration: issuerRegistration,
+      generatedBy: generatorName,
+      administrativeGeneration: !isOwnMedicalReferral,
+      referralId: referral.referral_id,
+    })
     const storagePath =
       `dentistry/${referral.referral_id}/encaminhamento-odontologico-${Date.now()}.pdf`
 
