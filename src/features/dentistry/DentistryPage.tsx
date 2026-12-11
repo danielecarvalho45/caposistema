@@ -391,8 +391,20 @@ export function DentistryPage({ accessContext, service }: Props) {
       storagePath,
     )
     if (result.status === 'success') {
-      setFeedback('PDF odontológico oficial gerado e vinculado ao encaminhamento.')
-      setDocumentState(result.data as DentistryDocumentState)
+      // O retorno da RPC de gravação não inclui pdf_available.
+      // Reconsultar o estado documental, em vez de deixar o botão de geração
+      // exposto como se o arquivo não tivesse sido criado.
+      const verified = await rpcService.getDentistryReferralDocumentForInterface(referral.referral_id)
+      if (verified.status === 'success') {
+        setDocumentState(verified.data as DentistryDocumentState)
+      } else {
+        setDocumentState({
+          document_pdf_path: storagePath,
+          document_pdf_generated_at: new Date().toISOString(),
+          pdf_available: true,
+        })
+      }
+      setFeedback('PDF odontológico oficial gerado e vinculado ao encaminhamento. Use Visualizar PDF ou Baixar PDF.')
       await loadReferrals()
     } else {
       setFeedback(
