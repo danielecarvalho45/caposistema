@@ -2,8 +2,8 @@ import {
   CAPO_DOCUMENT_LOGO_HEIGHT, CAPO_DOCUMENT_LOGO_WIDTH, getCapoDocumentLogoJpeg,
 } from './capo-document-brand'
 
-// Diagramação exclusiva do PDF de solicitação de Transporte.
-// Não altera os PDFs de encerramento ou o gerador institucional compartilhado.
+// Encaminhamento médico odontológico digital, com o mesmo desenho de documentos
+// do módulo Transporte. Isolado para não modificar os PDFs dos demais serviços.
 // Layout digital de encaminhamento odontológico seguindo o padrão institucional
 // do PDF de Transporte do CAPO; sem campos manuais, assinatura ou carimbo.
 export type DentistryPdfData = Readonly<{
