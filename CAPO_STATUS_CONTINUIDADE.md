@@ -198,6 +198,13 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Pendência técnica prioritária:** inspecionar no GitHub Actions web o erro do run `48852424880` (etapa de setup/runner/npm/build), corrigir raiz, obter build verde, confirmar deploy Cloudflare e testar fluxo real do gestor titular. Acesso atual não permite essas verificações completas.
 - **Status:** 🔴 **MANUTENÇÃO ABERTA — NÃO HOMOLOGADA**.
 
+## 11/12/2026 — CI: diagnóstico adicional de falha anterior ao runner
+
+- **Evidência obtida por API GitHub:** `GET /repos/danielecarvalho45/caposistema/actions/runs/48852424880/jobs` mostra o job `npm run build` com `runner_id=0`, `runner_name=""`, `steps=[]`; criação às `2026-12-11T18:54:27Z` e conclusão com falha às `18:54:29Z`. O workflow está `active`, mas não foi observado runner/nenhuma etapa executada.
+- **Diagnóstico:** a execução falha **antes da compilação**, por impedimento no provisionamento/execução do GitHub Actions; sem evidência de erro de código TS, Vite ou `npm ci`. `fetch_workflow_job_logs` responde `BlobNotFound 404`; nenhum artifact foi gerado mesmo após instrumentação.
+- **Próxima ação operacional necessária:** examinar o banner/erro da execução no GitHub Actions (permissões, limite/uso de Actions ou indisponibilidade do runner) e restabelecer a capacidade de iniciar jobs; depois executar build real e confirmar integração e deploy Cloudflare. Não modificar produção nem prometer deploy enquanto não houver runner.
+- **Não homologado:** correções do botão PDF continuam no código, mas funcionalidade no site não foi validada.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
