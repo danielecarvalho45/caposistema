@@ -28,7 +28,26 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        shell: bash
+        run: |
+          set -o pipefail
+          node --version
+          npm --version
+          npm ci 2>&1 | tee npm-ci.log
 
       - name: Build production bundle
-        run: npm run build
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run build 2>&1 | tee npm-build.log
+
+      - name: Save build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capo-build-diagnostics
+          path: |
+            npm-ci.log
+            npm-build.log
+          if-no-files-found: warn
+          retention-days: 7
