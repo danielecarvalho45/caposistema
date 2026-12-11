@@ -126,6 +126,14 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Proteções:** não alterar confirmação de presença, consulta antiga, agendamento futuro, regras RPC, RLS, histórico ou fluxo de outras especialidades. Não disparado agendamento real.
 - **Validação:** teste de contrato `tests/unit/scheilla-continuity-dialog-close.test.ts` incluído. Build, teste automatizado e publicação da interface ainda não confirmados. **Aguardando teste real e homologação da responsável** (quando ela disser homologar, registrar encerramento no Documento Base).
 
+## 11/12/2026 — Correção pontual: CAPO Nutrição Juliana, urgência 14/12
+
+- **Relato comprovado:** operação de agenda mostrou sucesso, mas não liberou agendamento CAPO. No Supabase havia `agenda_exceptions` `atendimento_extra` criado em 11/12 para 14/12/2026 **08h10–09h10**, sem novo agendamento CAPO. Causa: `get_available_appointment_slots` ocultava todas as segundas-feiras da Juliana por link Estomaterapia ativo; `private.sad_guard_capo_booking` vetava a inserção mesmo com exceção CAPO legítima. Mensagem de sucesso correspondia ao registro da abertura extraordinária, não ao agendamento.
+- **Correção cirúrgica aplicada no banco:** `supabase/migrations/20261211163500_capo_juliana_monday_urgent_exception.sql` (aplicação confirmada `success=true`), com tabela privada, RLS e sem grants diretos, vinculando exclusivamente a exceção ID `d04084d4-a5ce-4a31-8841-9157c475e3c3`. Vagas internas de segunda somente dentro de exceção explicitamente reservada ao CAPO, com verificação contra agenda externa; trigger CAPO permite inserção apenas dentro dos limites da exceção, preservando regra de exclusividade para todas as demais segundas. Oferta externa exclui a janela CAPO para evitar dupla reserva.
+- **Conferência SQL:** 1 exceção CAPO autorizada para a data; existe 1 agendamento CAPO anterior às 13h10 (preservado); 0 agendamentos externos da data no momento da verificação. `private.sad_available_slots` devolve apenas horários externos a partir de 13h40 (não inclui 08h10–09h10); verificadas as três RPCs/funções corrigidas e RLS sem SELECT para authenticated na alocação interna.
+- **Não realizado:** nenhum novo agendamento de paciente foi inserido, pois a identidade do paciente urgente não foi informada; apenas liberada a janela previamente cadastrada. A primeira consulta de Nutrição continua obedecendo 60 minutos (dois blocos de 30); retorno, regra própria. A programação oficial exige sessão autenticada e contexto CAPO.
+- **Teste contratual adicionado:** `tests/unit/capo-juliana-monday-urgent-exception.test.ts`. Build, deploy do frontend e teste em sessão autenticada ainda não confirmados. Aguardar teste real e comando "homologar" da responsável para registrar encerramento no Documento Base.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
