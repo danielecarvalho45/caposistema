@@ -430,35 +430,58 @@ export function DentistryPage({ accessContext, service }: Props) {
   }
 
   async function openPdf(referral: DentistryReferral, download: boolean) {
-    if (!rpcService.getDentistryReferralDocumentForInterface || busy) return
+    if (busy) {
+      setFeedback('Há uma operação de documento em andamento.')
+      return
+    }
+    if (!rpcService.getDentistryReferralDocumentForInterface) {
+      setFeedback('Serviço de documentos indisponível nesta versão do CAPO.')
+      return
+    }
+
+    // Abrir a janela ainda durante o clique. Se a janela for aberta só após
+    // aguardar as chamadas ao Supabase, muitos navegadores bloqueiam a ação.
+    const preview = download ? null : window.open('about:blank', '_blank')
+    if (preview) preview.opener = null
     setBusy(true)
-    const result =
-      await rpcService.getDentistryReferralDocumentForInterface(referral.referral_id)
-    if (result.status !== 'success') {
-      setFeedback(
-        result.status === 'error'
-          ? result.error.message
-          : 'Documento odontológico não localizado.',
-      )
+    setFeedback(download ? 'Preparando o download do PDF odontológico…' : 'Abrindo documento odontológico…')
+    try {
+      const result = await rpcService.getDentistryReferralDocumentForInterface(referral.referral_id)
+      if (result.status !== 'success') {
+        throw new Error(result.status === 'error' ? result.error.message : 'Documento odontológico não localizado.')
+      }
+      const path = documentField(result.data as DentistryDocumentState, 'document_pdf_path')
+      if (!path) throw new Error('O PDF odontológico oficial ainda não foi gerado.')
+
+      const { data, error } = await getSupabaseClient()
+        .storage.from('capo-documents')
+        .createSignedUrl(path, 120, download ? { download: true } : undefined)
+      if (error || !data?.signedUrl) {
+        throw new Error(error?.message ?? 'Não foi possível acessar o PDF odontológico.')
+      }
+
+      if (download) {
+        const link = document.createElement('a')
+        link.href = data.signedUrl
+        link.download = `encaminhamento-odontologico-${referral.patient_number || referral.referral_id}.pdf`
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        setFeedback('Download do encaminhamento odontológico solicitado.')
+      } else if (preview && !preview.closed) {
+        preview.location.replace(data.signedUrl)
+        setFeedback('Documento odontológico aberto em nova aba.')
+      } else {
+        // O navegador pode bloquear janelas mesmo com abertura antecipada.
+        // Oferecer opção visível de acesso sem descartar o link temporário.
+        setFeedback('O navegador bloqueou a nova aba. Permita pop-ups para o CAPO e clique em Visualizar PDF novamente.')
+      }
+    } catch (cause) {
+      if (preview && !preview.closed) preview.close()
+      setFeedback(cause instanceof Error ? cause.message : 'Falha ao abrir o documento odontológico.')
+    } finally {
       setBusy(false)
-      return
     }
-    const path = documentField(result.data as DentistryDocumentState, 'document_pdf_path')
-    if (!path) {
-      setFeedback('O PDF odontológico oficial ainda não foi gerado.')
-      setBusy(false)
-      return
-    }
-    const { data, error } = await getSupabaseClient()
-      .storage.from('capo-documents')
-      .createSignedUrl(path, 120, download ? { download: true } : undefined)
-    if (error || !data?.signedUrl) {
-      setFeedback(error?.message ?? 'Não foi possível abrir o PDF odontológico.')
-      setBusy(false)
-      return
-    }
-    globalThis.open(data.signedUrl, '_blank', 'noopener,noreferrer')
-    setBusy(false)
   }
 
   const visibleReferrals = useMemo(
