@@ -388,6 +388,23 @@ flowchart TD
 - **Estado:** 🟢 código e ampliação restrita da RPC aplicados; 🟡 publicação e homologação da experiência em produção pendentes. Não declarar concluída operacionalmente antes do teste pela Titular.
 
 
+
+## 14/12/2026 — CANCELAMENTO PELO LINK / ARTETERAPIA — ADEQUAÇÃO PONTUAL (HOMOLOGAÇÃO ABERTA)
+
+**Relato da Titular:** cancelamento do participante de Arteterapia pelo link gerou notificação administrativa, porém “Agendar nova consulta” não permitia remarcação. Solicitada adequação do fluxo existente, preservando homologações.
+
+**Causa confirmada no código:** `NotificationsPage.tsx` corretamente roteava `appointment_patient_reschedule` para `/agenda` com `origin='patient_link_cancellation'`; entretanto, `AgendaPage.tsx` sempre abria o formulário de agendamento individual, e `rebook_patient_link_cancellation_for_interface` utilizava `create_appointment_for_interface` com tipo original `grupo`, sem reservar `psychology_group_block_id` nem respeitar faixa coletiva. O fluxo não era compatível com cancelamento de sessão de grupo. Leitura de produção confirmou **1 cancelamento de grupo pelo link com notificação pendente**, sem dados pessoais expostos neste registro.
+
+**Execução delimitada:**
+1. `supabase/migrations/20261214191500_group_patient_link_cancellation_rebooking.sql`: criada RPC administrativa `rebook_group_patient_link_cancellation_for_interface(uuid,date)` que exige sessão/permissões/termo, consulta de grupo cancelada, decisão `nao_comparecera`, notificação ativa e mesmo grupo; impede agendamento sucessor duplicado, reutiliza `book_psychology_group_participant_for_interface` para capacidade, horário oficial, bloqueios, autorização e ciclo; vincula consulta original cancelada à nova e somente **depois** conclui notificação, em transação. Nunca reativa consulta cancelada nem cria agendamento individual. Aplicada ao Supabase com sucesso.
+2. **Correção de contrato:** `supabase/migrations/20261214194000_group_link_notification_status_fix.sql` atualiza a RPC para usar `notifications.status='resolvido'` (valor aceito por CHECK, em vez de `resolvida`). Aplicada com sucesso.
+3. `supabase/migrations/20261214192500_group_link_context_professional.sql`: campo `professional_id` acrescentado ao retorno protegido da RPC já existente `get_no_show_group_context_for_interface(uuid)`, sem remover campos usados em Faltosos; mantém `anon` sem EXECUTE e valida o contexto do profissional. Aplicada com sucesso.
+4. `src/features/agenda/GroupLinkRebookingAction.tsx` (novo componente) e `src/features/agenda/AgendaPage.tsx` (integração restrita ao `origin='patient_link_cancellation'`) passam a reconhecer grupo antes de abrir formulário, apresentar sessão oficial e vagas reais daquele grupo com escolha de data, e confirmar somente a nova participação coletiva. Consultas individuais canceladas pelo link permanecem no fluxo original. `src/lib/supabase/rpc.ts` atualizado aditivamente para tipar `professional_id`.
+5. Teste estático de contrato `tests/unit/group-patient-link-cancellation.test.ts` adicionado; **não executado** em suíte local. Consulta de controle da função/grants e amostra agregada efetuada, sem efetuar agendamento de paciente em produção.
+
+**Estado:** 🟢 SQL aplicado, frontend versionado no `main`; 🟡 **build/deploy e teste funcional autenticado não comprovados**. GitHub Actions para commit `95bcd5be` retornou `failure` (causa não demonstrada); não considerar correção publicada nem homologada até confirmação. Conferir notificação existente, abertura do grupo, seleção de sessão válida, confirmação atômica, bloqueio/lotação, não duplicação, consulta cancelada preservada, notificação concluída apenas após nova vaga e ausência de regressão no link individual/familiar. Preservar os dados reais e o fluxo profissional da Scheilla.
+
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
