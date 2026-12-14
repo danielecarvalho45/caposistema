@@ -16,6 +16,7 @@ import { OwnAgendaManager } from './OwnAgendaManager'
 import { FamilyPsychologyReturnAction } from './FamilyPsychologyReturnAction'
 import { FamilyAgendaBookingPanel } from './FamilyAgendaBookingPanel'
 import { FamilyLinkRebookingAction } from './FamilyLinkRebookingAction'
+import { GroupLinkRebookingAction } from './GroupLinkRebookingAction'
 import { SadJulianaAgendaPanel } from './SadJulianaAgendaPanel'
 import { SocialHomeVisits } from './SocialHomeVisits'
 import { resolveProfessionalScreenKind } from '../professional/professional-screen'
@@ -1100,6 +1101,14 @@ export function AgendaPage({
   const [appointmentType, setAppointmentType] = useState('')
   const [appointmentOrigin, setAppointmentOrigin] = useState('')
   const [patientLinkCancelledSourceId, setPatientLinkCancelledSourceId] = useState('')
+  const [patientLinkGroupContext, setPatientLinkGroupContext] = useState<{
+    appointmentId: string
+    isGroup: boolean
+    groupId: string | null
+    professionalId: string
+    attendanceStatus: string
+    error: string | null
+  } | null>(null)
   const [appointmentNotes, setAppointmentNotes] = useState('')
   const [appointmentFeedback, setAppointmentFeedback] = useState<string | null>(null)
   const [pendingIndividualReturn, setPendingIndividualReturn] = useState<string | null>(null)
@@ -3019,8 +3028,40 @@ export function AgendaPage({
   useEffect(() => {
     const stateValue = location.state && typeof location.state === 'object'
       ? location.state as Record<string, unknown> : null
+    if (isProfessional || stateValue?.origin !== 'patient_link_cancellation') {
+      setPatientLinkGroupContext(null)
+      return
+    }
+    const id = typeof stateValue.appointmentId === 'string' ? stateValue.appointmentId : ''
+    if (!id) return
+    let active = true
+    setPatientLinkGroupContext(null)
+    void getRpcService().getNoShowGroupContext(id).then(result => {
+      if (!active) return
+      setPatientLinkGroupContext({
+        appointmentId: id,
+        isGroup: result.status === 'success' && result.data.is_group,
+        groupId: result.status === 'success' ? result.data.group_id : null,
+        professionalId: result.status === 'success' ? result.data.professional_id : '',
+        attendanceStatus: result.status === 'success' ? result.data.attendance_status : '',
+        error: result.status === 'error' ? result.error.message
+          : result.status === 'success' ? null : 'Não foi possível identificar a modalidade da consulta.',
+      })
+    }).catch((err: unknown) => {
+      if (active) setPatientLinkGroupContext({appointmentId:id,isGroup:false,groupId:null,
+        professionalId:'',attendanceStatus:'',error:err instanceof Error ? err.message : 'Falha ao consultar consulta cancelada.'})
+    })
+    return () => {active=false}
+  }, [isProfessional, location.state])
+
+  useEffect(() => {
+    const stateValue = location.state && typeof location.state === 'object'
+      ? location.state as Record<string, unknown> : null
     if (isProfessional || stateValue?.origin !== 'patient_link_cancellation' ||
       schedulingCatalog.status !== 'success') return
+    const linkId = typeof stateValue.appointmentId === 'string' ? stateValue.appointmentId : ''
+    if (!patientLinkGroupContext || patientLinkGroupContext.appointmentId !== linkId ||
+        patientLinkGroupContext.error || patientLinkGroupContext.isGroup) return
     const patientId = typeof stateValue.patientId === 'string' ? stateValue.patientId : ''
     const appointmentId = typeof stateValue.appointmentId === 'string' ? stateValue.appointmentId : ''
     if (!patientId || !appointmentId) return
@@ -3084,7 +3125,7 @@ export function AgendaPage({
       }
     })
     return () => { active = false }
-  }, [isProfessional, location.state, schedulingCatalog])
+  }, [isProfessional, location.state, schedulingCatalog, patientLinkGroupContext])
 
   useEffect(() => {
     const stateValue =
@@ -3657,7 +3698,27 @@ export function AgendaPage({
             </section>
           </div>
         )}
-        {showScheduleForm && (
+        {!isProfessional && location.state?.origin === 'patient_link_cancellation' &&
+          (!patientLinkGroupContext || patientLinkGroupContext.appointmentId !== location.state?.appointmentId) &&
+          <p role="status">Identificando a modalidade da consulta cancelada pelo link…</p>}
+        {!isProfessional && location.state?.origin === 'patient_link_cancellation' &&
+          patientLinkGroupContext?.error && <p role="alert">{patientLinkGroupContext.error}</p>}
+        {!isProfessional && location.state?.origin === 'patient_link_cancellation' &&
+          patientLinkGroupContext?.isGroup && patientLinkGroupContext.groupId &&
+          patientLinkGroupContext.attendanceStatus === 'cancelado' && (
+          <GroupLinkRebookingAction key={patientLinkGroupContext.appointmentId}
+            appointmentId={patientLinkGroupContext.appointmentId}
+            context={{
+              appointment_id:patientLinkGroupContext.appointmentId,is_group:true,
+              group_id:patientLinkGroupContext.groupId,
+              professional_id:patientLinkGroupContext.professionalId,
+              attendance_status:patientLinkGroupContext.attendanceStatus,
+            }}
+            onSaved={() => {void load()}} />
+        )}
+        {showScheduleForm && (location.state?.origin !== 'patient_link_cancellation' ||
+          (patientLinkGroupContext?.appointmentId === location.state?.appointmentId &&
+            !patientLinkGroupContext.isGroup && !patientLinkGroupContext.error)) && (
           <section className="agenda-schedule-form" aria-labelledby="schedule-title">
             <div className="agenda-section-heading">
               <div>
