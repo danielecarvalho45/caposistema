@@ -3646,6 +3646,17 @@ export function createRpcService(transport: RpcTransport) {
           }[]
         }[],
       }),
+    getNoShowGroupContext: (appointmentId: string) =>
+      execute({
+        transport,
+        operation: 'get_no_show_group_context_for_interface',
+        args: { p_appointment_id: appointmentId },
+        parse: (value) => value as {
+          is_group: boolean
+          appointment_id: string
+          attendance_status: string
+        },
+      }),
     reschedulePsychologyGroupParticipant: (appointmentId: string, date: string, reason: string) =>
       execute({
         transport,
@@ -4477,6 +4488,10 @@ export function createSupabaseTransport(
           p_professional_id: String(args?.p_professional_id ?? ''),
           p_start_date: String(args?.p_start_date ?? ''),
           p_end_date: String(args?.p_end_date ?? ''),
+        })
+      case 'get_no_show_group_context_for_interface':
+        return client.rpc(operation, {
+          p_appointment_id: String(args?.p_appointment_id ?? ''),
         })
       case 'reschedule_psychology_group_participant_for_interface':
         return client.rpc(operation, {
