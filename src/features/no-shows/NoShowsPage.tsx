@@ -14,7 +14,8 @@ import {
 import type { AccessContext } from '../../types/access'
 import { PatientWhatsAppButton } from '../../components/contact/PatientWhatsAppButton'
 import './no-shows-page.css'
-import { FamilyNoShowsPanel } from './FamilyNoShowsPanel'
+import { FamilyNoShowsPanel, type FamilyNoShowItem } from './FamilyNoShowsPanel'
+import { getSupabaseClient } from '../../lib/supabase/client'
 
 type NoShowsService = Pick<
   ReturnType<typeof getRpcService>,
@@ -137,10 +138,35 @@ export function NoShowsPage({
   const [groupAvailableLoading, setGroupAvailableLoading] = useState(false)
   const [groupAvailableError, setGroupAvailableError] = useState<string | null>(null)
   const [individualSlot, setIndividualSlot] = useState('')
+  const [familyFollowups, setFamilyFollowups] = useState<readonly FamilyNoShowItem[]>([])
+  const [familyLoading, setFamilyLoading] = useState(false)
+  const [familyError, setFamilyError] = useState<string | null>(null)
   const authorized = canManageNoShows(accessContext)
   const canExecuteContact = accessContext.roles.some((role) =>
     ['administrador', 'administrativo_operacional', 'coordenador'].includes(role.code),
   )
+
+  const loadFamilyFollowups = useCallback(async () => {
+    setFamilyLoading(true)
+    setFamilyError(null)
+    try {
+      const client = getSupabaseClient() as unknown as {
+        rpc: (name: string) => Promise<{data: unknown; error: {message: string} | null}>
+      }
+      const result = await client.rpc('get_family_no_shows_for_interface')
+      if (result.error) throw Error(result.error.message)
+      setFamilyFollowups(Array.isArray(result.data) ? result.data as FamilyNoShowItem[] : [])
+    } catch (reason) {
+      setFamilyError(reason instanceof Error ? reason.message : 'Falha ao consultar faltosos familiares.')
+    } finally {
+      setFamilyLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!canExecuteContact) return
+    void loadFamilyFollowups()
+  }, [canExecuteContact, loadFamilyFollowups])
 
   const loadFollowups = useCallback(async () => {
     setFollowups(loadingState())
@@ -425,13 +451,12 @@ export function NoShowsPage({
           {selectedId && <Link className="no-shows-back" to="/faltosos" state={{ contextId: null }}>
             Voltar para Faltosos
           </Link>}
-          <button type="button" onClick={() => void loadFollowups()}>
+          <button type="button" onClick={() => { void loadFollowups(); if (canExecuteContact) void loadFamilyFollowups() }}>
             Atualizar
           </button>
         </div>
       </header>
 
-      {!selectedId && canExecuteContact && <FamilyNoShowsPanel />}
       {selectedId && <div className="no-shows-status-tabs" aria-label="Visões de faltosos">
         {[
           ['faltas', 'Acompanhar faltas'],
@@ -455,14 +480,19 @@ export function NoShowsPage({
           const occurrences = followups.status === 'success'
             ? followups.data.filter((item) => noShowColumn(item.active_search_status) === column.id)
             : []
+          const familyOccurrences = canExecuteContact ? familyFollowups.filter(item =>
+            (item.followup_status === 'pendente' ? 'novas' : 'pendentes') === column.id) : []
           return (
             <article className="no-shows-card no-shows-column" key={column.id}>
-              <h3>{column.title} <span className="no-shows-count">{occurrences.length}</span></h3>
-              {followups.status === 'loading' && <p>Carregando faltosos…</p>}
+              <h3>{column.title} <span className="no-shows-count">{occurrences.length + familyOccurrences.length}</span></h3>
+              {(followups.status === 'loading' || familyLoading) && <p>Carregando faltosos…</p>}
+              {familyError && <p role="alert">{familyError}</p>}
               {followups.status === 'error' && <p role="alert">Não foi possível carregar: {followups.error.message}</p>}
-              {(followups.status === 'empty' || (followups.status === 'success' && occurrences.length === 0)) && (
+              {!familyLoading && familyOccurrences.length === 0 && (followups.status === 'empty' || (followups.status === 'success' && occurrences.length === 0)) && (
                 <p className="no-shows-empty">{column.empty}</p>
               )}
+              {familyOccurrences.map(item => <FamilyNoShowsPanel key={item.appointment_id}
+                item={item} accessContext={accessContext} onRefresh={loadFamilyFollowups} />)}
               {occurrences.length > 0 && (
                 <div className="no-shows-list">
                   {occurrences.map((item) => (
