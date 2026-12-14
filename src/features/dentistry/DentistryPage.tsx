@@ -58,6 +58,18 @@ function documentField(record: DentistryDocumentState | null, key: string) {
   return typeof value === 'string' && value.trim() ? value : null
 }
 
+// O nome enviado ao Storage deve ser seguro para cabeçalho Content-Disposition.
+// Assim o navegador usa o nome do paciente mesmo em download por URL assinada.
+function dentistryDownloadFilename(referral: DentistryReferral) {
+  const name = referral.patient_name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 100)
+  return `encaminhamento-odontologico-${name || referral.referral_id}.pdf`
+}
+
 function dentistryDateTime(value: string) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return 'Não informada'
@@ -444,9 +456,10 @@ export function DentistryPage({ accessContext, service }: Props) {
       const path = documentField(result.data as DentistryDocumentState, 'document_pdf_path')
       if (!path) throw new Error('O PDF odontológico oficial ainda não foi gerado.')
 
+      const filename = dentistryDownloadFilename(referral)
       const { data, error } = await getSupabaseClient()
         .storage.from('capo-documents')
-        .createSignedUrl(path, 120, download ? { download: true } : undefined)
+        .createSignedUrl(path, 120, download ? { download: filename } : undefined)
       if (error || !data?.signedUrl) {
         throw new Error(error?.message ?? 'Não foi possível acessar o PDF odontológico.')
       }
@@ -454,7 +467,7 @@ export function DentistryPage({ accessContext, service }: Props) {
       if (download) {
         const link = document.createElement('a')
         link.href = data.signedUrl
-        link.download = `encaminhamento-odontologico-${referral.patient_number || referral.referral_id}.pdf`
+        link.download = filename
         document.body.appendChild(link)
         link.click()
         link.remove()
