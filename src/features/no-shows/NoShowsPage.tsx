@@ -9,6 +9,7 @@ import {
   type NoShowContactInput,
   type NoShowContactRegistration,
   type NoShowFollowup,
+  type AvailableAppointmentSlot,
 } from '../../lib/supabase/rpc'
 import type { AccessContext } from '../../types/access'
 import { PatientWhatsAppButton } from '../../components/contact/PatientWhatsAppButton'
@@ -124,11 +125,18 @@ export function NoShowsPage({
   const [groupContext, setGroupContext] = useState<{
     appointmentId: string
     isGroup: boolean
+    groupId: string | null
     loading: boolean
     error: string | null
   } | null>(null)
   const [groupTargetDate, setGroupTargetDate] = useState('')
   const [groupReason, setGroupReason] = useState('')
+  const [groupChoice, setGroupChoice] = useState<'grupo' | 'individual' | 'encerramento'>('grupo')
+  const [groupSessions, setGroupSessions] = useState<readonly {group_id: string; name: string; capacity: number; date: string; start: string; end: string; blocked?: boolean; participants: readonly {appointment_id: string; patient_id: string; attendance_status: string}[]}[]>([])
+  const [groupSlots, setGroupSlots] = useState<readonly AvailableAppointmentSlot[]>([])
+  const [groupAvailableLoading, setGroupAvailableLoading] = useState(false)
+  const [groupAvailableError, setGroupAvailableError] = useState<string | null>(null)
+  const [individualSlot, setIndividualSlot] = useState('')
   const authorized = canManageNoShows(accessContext)
   const canExecuteContact = accessContext.roles.some((role) =>
     ['administrador', 'administrativo_operacional', 'coordenador'].includes(role.code),
@@ -214,29 +222,85 @@ export function NoShowsPage({
     }
     let active = true
     const appointmentId = selected.appointment_id
-    setGroupContext({ appointmentId, isGroup: false, loading: true, error: null })
+    setGroupContext({ appointmentId, isGroup: false, groupId: null, loading: true, error: null })
     setGroupTargetDate('')
     setGroupReason('')
+    setGroupChoice('grupo')
+    setIndividualSlot('')
     void getRpcService().getNoShowGroupContext(appointmentId).then((result) => {
       if (!active) return
       setGroupContext({
         appointmentId,
         isGroup: result.status === 'success' && result.data.is_group === true,
+        groupId: result.status === 'success' ? result.data.group_id : null,
         loading: false,
         error: result.status === 'error' ? result.error.message
           : result.status !== 'success' ? 'Não foi possível identificar o tipo de consulta.' : null,
       })
     }).catch((error: unknown) => {
       if (active) setGroupContext({
-        appointmentId, isGroup: false, loading: false,
+        appointmentId, isGroup: false, groupId: null, loading: false,
         error: error instanceof Error ? error.message : 'Falha ao consultar o tipo de consulta.',
       })
     })
     return () => { active = false }
   }, [selected?.appointment_id, authorized])
 
+  useEffect(() => {
+    if (!selected || !groupContext?.isGroup || !groupContext.groupId ||
+        groupContext.appointmentId !== selected.appointment_id || !groupTargetDate) {
+      setGroupSessions([])
+      setGroupSlots([])
+      return
+    }
+    let active = true
+    setGroupAvailableLoading(true)
+    setGroupAvailableError(null)
+    setGroupSessions([])
+    setGroupSlots([])
+    setIndividualSlot('')
+    const rpc = getRpcService()
+    void Promise.all([
+      rpc.getPsychologyGroupSessions(selected.professional_id, groupTargetDate, groupTargetDate),
+      rpc.getAvailableAppointmentSlots(selected.professional_id, groupTargetDate),
+    ]).then(([sessions, slots]) => {
+      if (!active) return
+      if (sessions.status === 'error' || slots.status === 'error') {
+        setGroupAvailableError(sessions.status === 'error' ? sessions.error.message
+          : slots.status === 'error' ? slots.error.message : 'Falha na consulta de vagas.')
+      } else {
+        setGroupSessions(sessions.status === 'success' ? sessions.data.filter(item => item.group_id === groupContext.groupId) : [])
+        setGroupSlots(slots.status === 'success' ? slots.data : [])
+      }
+    }).catch((error: unknown) => {
+      if (active) setGroupAvailableError(error instanceof Error ? error.message : 'Falha ao consultar a agenda.')
+    }).finally(() => { if (active) setGroupAvailableLoading(false) })
+    return () => { active = false }
+  }, [selected?.appointment_id, selected?.professional_id, groupContext?.groupId, groupContext?.isGroup, groupTargetDate])
+
+  async function bookNoShowIndividual() {
+    if (!selected || !groupContext?.isGroup || !individualSlot || busy || groupAvailableLoading || groupAvailableError) return
+    if (!groupSlots.some(slot => slot.slot_start === individualSlot)) return
+    setBusy(true)
+    setFeedback('Confirmando somente o atendimento individual solicitado…')
+    try {
+      const result = await getRpcService().bookArteterapiaNoShowIndividual(selected.appointment_id, individualSlot)
+      if (result.status !== 'success' || result.data.success !== true) {
+        setFeedback(result.status === 'error' ? result.error.message : 'Não foi possível confirmar o atendimento individual.')
+        return
+      }
+      setFeedback('Atendimento individual confirmado. O paciente permanece no grupo de Arteterapia; a falta anterior foi preservada no histórico.')
+      setIndividualSlot('')
+      await reloadSelected()
+    } catch (cause) {
+      setFeedback(cause instanceof Error ? cause.message : 'Falha inesperada no agendamento individual.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function rescheduleNoShowGroup() {
-    if (!selected || !groupTargetDate || busy || groupContext?.appointmentId !== selected.appointment_id
+    if (!selected || !groupTargetDate || busy || groupAvailableLoading || !!groupAvailableError || !groupSessions.some(session => !session.blocked && session.participants.filter(p => !['cancelado','remarcado'].includes(p.attendance_status)).length < session.capacity) || groupContext?.appointmentId !== selected.appointment_id
         || !groupContext.isGroup || groupContext.loading || groupContext.error) return
     setBusy(true)
     setFeedback('Confirmando nova sessão do grupo…')
@@ -580,20 +644,45 @@ export function NoShowsPage({
                       <p role="alert">Não foi possível verificar a modalidade do atendimento: {groupContext.error}</p>
                     ) : groupContext.isGroup ? (
                       <div className="no-show-form">
-                        <p><strong>Arteterapia / sessão coletiva:</strong> remarcar o participante para outra data do mesmo grupo, sem criar consulta individual.</p>
-                        <label>Nova data da sessão do grupo
-                          <CapoDateInput value={groupTargetDate}
-                            onChange={(next) => setGroupTargetDate(next)} />
+                        <p><strong>Arteterapia:</strong> paciente identificado no grupo. Escolha uma providência sem retirar automaticamente sua participação.</p>
+                        <label>Dia para consultar a agenda
+                          <CapoDateInput value={groupTargetDate} onChange={setGroupTargetDate} />
                         </label>
-                        <label>Motivo (opcional)
-                          <input value={groupReason} maxLength={500}
-                            onChange={(event) => setGroupReason(event.target.value)} />
-                        </label>
-                        <button type="button" disabled={busy || !groupTargetDate}
-                          onClick={() => void rescheduleNoShowGroup()}>
-                          {busy ? 'Confirmando…' : 'Remarcar participante no grupo'}
-                        </button>
-                        <p>A nova sessão precisa existir na agenda do grupo e ter vaga livre. A falta será encerrada somente após confirmação pelo banco.</p>
+                        {groupAvailableLoading && <p role="status">Consultando horários oficiais da Scheilla…</p>}
+                        {groupAvailableError && <p role="alert">Não foi possível consultar a agenda: {groupAvailableError}</p>}
+                        <fieldset>
+                          <legend>Providência para este paciente</legend>
+                          <label><input type="radio" name="arteterapia-choice" checked={groupChoice === 'grupo'} onChange={() => setGroupChoice('grupo')} /> Remarcar no grupo</label>
+                          <label><input type="radio" name="arteterapia-choice" checked={groupChoice === 'individual'} onChange={() => setGroupChoice('individual')} /> Agendar somente individual</label>
+                          <label><input type="radio" name="arteterapia-choice" checked={groupChoice === 'encerramento'} onChange={() => setGroupChoice('encerramento')} /> Encerramento formal no grupo</label>
+                        </fieldset>
+                        <h5>Horário oficial da Arteterapia</h5>
+                        {!groupAvailableLoading && groupTargetDate && groupSessions.length === 0 && !groupAvailableError && <p>Não há sessão deste grupo neste dia.</p>}
+                        {groupSessions.map(session => {
+                          const occupied = session.participants.filter(person => !['cancelado','remarcado'].includes(person.attendance_status)).length
+                          return <p key={session.group_id + session.date}><strong>{session.name}</strong> — {new Date(session.start).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'})} às {new Date(session.end).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'})} — {occupied}/{session.capacity} vagas ocupadas {session.blocked ? '— bloqueada' : ''}</p>
+                        })}
+                        <h5>Horários individuais livres do mesmo dia</h5>
+                        {!groupAvailableLoading && groupTargetDate && groupSlots.length === 0 && !groupAvailableError && <p>Nenhum horário individual livre neste dia.</p>}
+                        {groupSlots.length > 0 && <p>{groupSlots.map(slot => new Date(slot.slot_start).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'})).join(' · ')}</p>}
+                        {groupChoice === 'grupo' && <>
+                          <label>Motivo (opcional)<input value={groupReason} maxLength={500} onChange={event => setGroupReason(event.target.value)} /></label>
+                          <button type="button" disabled={busy || groupAvailableLoading || !!groupAvailableError || !groupTargetDate || !groupSessions.some(session => !session.blocked && session.participants.filter(p => !['cancelado','remarcado'].includes(p.attendance_status)).length < session.capacity)}
+                            onClick={() => void rescheduleNoShowGroup()}>{busy ? 'Confirmando…' : 'Confirmar vaga na Arteterapia'}</button>
+                        </>}
+                        {groupChoice === 'individual' && <>
+                          <p>Agendar somente este horário individual. O paciente permanece no grupo até encerramento formal.</p>
+                          <label>Horário individual disponível
+                            <select value={individualSlot} onChange={event => setIndividualSlot(event.target.value)}>
+                              <option value="">Selecione um horário</option>
+                              {groupSlots.map(slot => <option key={slot.slot_start} value={slot.slot_start}>{new Date(slot.slot_start).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'})}</option>)}
+                            </select>
+                          </label>
+                          <button type="button" disabled={busy || groupAvailableLoading || !!groupAvailableError || !individualSlot}
+                            onClick={() => void bookNoShowIndividual()}>{busy ? 'Confirmando…' : 'Confirmar somente agendamento individual'}</button>
+                        </>}
+                        {groupChoice === 'encerramento' && <p>A retirada do grupo exige encerramento formal autorizado. Esta tela não retira o paciente nem encerra seu acompanhamento. <Link to="/encerramentos">Abrir fluxo de encerramentos</Link>.</p>}
+                        <p>A ocorrência só se encerra após confirmar a providência. A falta original permanece no histórico.</p>
                       </div>
                     ) : (
                       <Link
