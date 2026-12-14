@@ -285,6 +285,16 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Teste de regressão cadastral:** `tests/unit/agenda-remanejamento-rpc-registration.test.ts`. Ainda não há evidência de CI funcional/publicação no Cloudflare.
 - **Estado:** 🟢 código corrigido no `main`. 🟡 publicação e confirmação do erro resolvido no site em produção **pendentes**.
 
+## 14/12/2026 — Remarcação no mesmo dia: correção de data inicial na interface
+
+- **Relato da Titular:** não consegue reagendar/remarcar consulta quando pretende apenas alterar o horário, sem mudar o dia.
+- **Auditoria read-only:** função `public.reschedule_appointment_for_interface` existe no Supabase e está ligada a `createSupabaseTransport`; lista de vagas usa `get_available_appointment_slots` e valida sobreposição do paciente e profissional. A operação deve criar novo agendamento e marcar anterior `remarcado`, preservando rastreabilidade, ciclo, especialidade e autorizações.
+- **Defeito reproduzível por inspeção do código:** em `src/features/agenda/AgendaPage.tsx`, `preparePrevisitReschedule` e a navegação `home_reschedule_appointment` e `agenda_block_remanejamento` inicializavam `rescheduleTargetDate` com `capoTodayIso()` independentemente da data original da consulta. Assim o seletor mostrava vagas de hoje mesmo quando operador queria apenas mudar o horário de outra data.
+- **Correção cirúrgica na interface:** commit `70037cc67df6a9828925c49f7ad849be9e505965`. Abrindo remarcação a partir da agenda/pré-visita, a data inicial é calculada pela data original de `appointment.appointment_date` no fuso `America/Sao_Paulo`. Por links internos que já fornecem `requestedSlotDate`, agora esta data prevalece, mantendo hoje apenas como fallback. O campo de data continua editável; nenhuma vaga bloqueada será liberada artificialmente.
+- **Teste estático de regressão:** `tests/unit/agenda-same-day-reschedule-date.test.ts`, commit da manutenção de 14/12. Teste ainda não executado via CI.
+- **Estado:** 🟢 código alterado em `main`; 🟡 publicação Cloudflare/execução do fluxo pela gestora ainda não confirmada. Não afirmar que toda causa possível de remarcação foi eliminada; caso a operação falhe após escolher novo horário, consultar a mensagem e o log da RPC no instante da tentativa.
+- **Escopo de segurança mantido:** sem SQL/DDL, alteração em agendamentos reais, flexibilização de RLS, mudança de regra de horário ou desvinculação do profissional.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
