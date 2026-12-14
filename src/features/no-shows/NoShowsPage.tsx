@@ -121,6 +121,14 @@ export function NoShowsPage({
   const [newStatus, setNewStatus] = useState('contatado')
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
+  const [groupContext, setGroupContext] = useState<{
+    appointmentId: string
+    isGroup: boolean
+    loading: boolean
+    error: string | null
+  } | null>(null)
+  const [groupTargetDate, setGroupTargetDate] = useState('')
+  const [groupReason, setGroupReason] = useState('')
   const authorized = canManageNoShows(accessContext)
   const canExecuteContact = accessContext.roles.some((role) =>
     ['administrador', 'administrativo_operacional', 'coordenador'].includes(role.code),
@@ -198,6 +206,59 @@ export function NoShowsPage({
       || !hasMoreOccurrences || loadingMoreOccurrences) return
     void loadMoreFollowups()
   }, [authorized, selectedId, followups, hasMoreOccurrences, loadingMoreOccurrences])
+
+  useEffect(() => {
+    if (!selected || !authorized) {
+      setGroupContext(null)
+      return
+    }
+    let active = true
+    const appointmentId = selected.appointment_id
+    setGroupContext({ appointmentId, isGroup: false, loading: true, error: null })
+    setGroupTargetDate('')
+    setGroupReason('')
+    void getRpcService().getNoShowGroupContext(appointmentId).then((result) => {
+      if (!active) return
+      setGroupContext({
+        appointmentId,
+        isGroup: result.status === 'success' && result.data.is_group === true,
+        loading: false,
+        error: result.status === 'error' ? result.error.message
+          : result.status !== 'success' ? 'Não foi possível identificar o tipo de consulta.' : null,
+      })
+    }).catch((error: unknown) => {
+      if (active) setGroupContext({
+        appointmentId, isGroup: false, loading: false,
+        error: error instanceof Error ? error.message : 'Falha ao consultar o tipo de consulta.',
+      })
+    })
+    return () => { active = false }
+  }, [selected?.appointment_id, authorized])
+
+  async function rescheduleNoShowGroup() {
+    if (!selected || !groupTargetDate || busy || groupContext?.appointmentId !== selected.appointment_id
+        || !groupContext.isGroup || groupContext.loading || groupContext.error) return
+    setBusy(true)
+    setFeedback('Confirmando nova sessão do grupo…')
+    try {
+      const result = await getRpcService().reschedulePsychologyGroupParticipant(
+        selected.appointment_id, groupTargetDate, groupReason.trim(),
+      )
+      if (result.status !== 'success' || result.data.success !== true) {
+        setFeedback(result.status === 'error' ? result.error.message
+          : 'Não foi possível confirmar vaga na sessão coletiva.')
+        return
+      }
+      setFeedback('Participante remarcado para nova sessão do grupo. Falta anterior vinculada e ocorrência encerrada. Confira a nova data na agenda e avise o paciente.')
+      setGroupTargetDate('')
+      setGroupReason('')
+      await reloadSelected()
+    } catch (cause) {
+      setFeedback(cause instanceof Error ? cause.message : 'Falha inesperada na remarcação do grupo.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function reloadSelected() {
     await loadFollowups()
@@ -513,18 +574,41 @@ export function NoShowsPage({
                     {selected.rescheduling_requested && (
                       <p>Remarcação já solicitada. Abra a agenda do profissional para concluir.</p>
                     )}
-                    <Link
-                      to="/agenda"
-                      state={{
-                        patientId: selected.patient_id,
-                        patientName: selected.patient_name,
-                        professionalId: selected.professional_id,
-                        appointmentId: selected.appointment_id,
-                        origin: 'no_show_reschedule',
-                      }}
-                    >
-                      Agendar
-                    </Link>
+                    {groupContext?.appointmentId !== selected.appointment_id || groupContext.loading ? (
+                      <p role="status">Verificando se a falta pertence a atendimento individual ou grupo…</p>
+                    ) : groupContext.error ? (
+                      <p role="alert">Não foi possível verificar a modalidade do atendimento: {groupContext.error}</p>
+                    ) : groupContext.isGroup ? (
+                      <div className="no-show-form">
+                        <p><strong>Arteterapia / sessão coletiva:</strong> remarcar o participante para outra data do mesmo grupo, sem criar consulta individual.</p>
+                        <label>Nova data da sessão do grupo
+                          <CapoDateInput value={groupTargetDate}
+                            onChange={(next) => setGroupTargetDate(next)} />
+                        </label>
+                        <label>Motivo (opcional)
+                          <input value={groupReason} maxLength={500}
+                            onChange={(event) => setGroupReason(event.target.value)} />
+                        </label>
+                        <button type="button" disabled={busy || !groupTargetDate}
+                          onClick={() => void rescheduleNoShowGroup()}>
+                          {busy ? 'Confirmando…' : 'Remarcar participante no grupo'}
+                        </button>
+                        <p>A nova sessão precisa existir na agenda do grupo e ter vaga livre. A falta será encerrada somente após confirmação pelo banco.</p>
+                      </div>
+                    ) : (
+                      <Link
+                        to="/agenda"
+                        state={{
+                          patientId: selected.patient_id,
+                          patientName: selected.patient_name,
+                          professionalId: selected.professional_id,
+                          appointmentId: selected.appointment_id,
+                          origin: 'no_show_reschedule',
+                        }}
+                      >
+                        Agendar
+                      </Link>
+                    )}
                   </>
                 )}
               </div>}
