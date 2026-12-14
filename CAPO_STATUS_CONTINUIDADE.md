@@ -376,6 +376,18 @@ flowchart TD
 - **Estado real:** 🟢 regras documentadas e código enviado a `main`, migrações pontuais aplicadas; 🟡 **implantação operacional completa NÃO HOMOLOGADA**: verificar build/deploy, navegação real, horários, proteção de grupo, data e falta histórica em conta autorizada, corrigindo somente erros confirmados. **Não reabrir outras funcionalidades já homologadas**.
 
 
+
+## 14/12/2026 — Correção pontual autorizada — Faltosos Familiar/Cuidador integrados ao CAPO
+
+- **Relato e autorização:** Titular reiterou que Familiar/Cuidador não deve manter uma fila visual própria; a falta deve aparecer no fluxo normal da Fila de Faltosos, inclusive com WhatsApp para iniciar contato. Solicitou expressamente conferir Manual do fluxo de Faltosos e aplicar aos registros existentes.
+- **Referência homologada:** Documento Mestre `CAPO_AUDITORIA_FINAL_DE_IMPLANTACAO_2026-09-25.md`, homologação de Faltosos/WhatsApp e remarcação em 02/12/2026; `CAPO_STATUS_CONTINUIDADE.md`, homologação de remarcação familiar em 10/12/2026. Preservar atendimento do familiar em `family_psychology_appointments` e ausência `faltou`; não converter o familiar em paciente CAPO nem alterar a regra de primeiro agendamento/retorno.
+- **Diagnóstico:** o frontend `FamilyNoShowsPanel.tsx` era exibido como painel independente acima das colunas normais, com contato textual mas **sem botão WhatsApp**. Há 4 ocorrências familiares pendentes na tabela privada (leitura agrupada de 14/12); os 4 cadastros contêm telefone. A RPC de familiares já continha nome, profissional, data e status, mas não telefone.
+- **Banco:** migration `20261214182000_family_no_show_unified_contact.sql` aplicada ao Supabase com `success=true`, acrescentando somente `family_phone` à RPC autorizada `get_family_no_shows_for_interface()`. A RPC continua exigindo `private.capo_assert_family_no_show_operator` e visibilidade autorizada por profissional e paciente de origem. Conferido `anon EXECUTE=false`, `authenticated EXECUTE=true` com autorização interna. **Nenhum registro real foi copiado, criado, apagado, migrado ou modificado.**
+- **Interface:** `NoShowsPage.tsx` agrega as ocorrências familiares às colunas comuns "Ocorrências novas" e "Ocorrências pendentes", com contagem integrada; remove o painel separado do topo. `FamilyNoShowsPanel.tsx` reutilizado como cartão dentro da coluna, com botão WhatsApp para telefone **do familiar** (não do paciente vinculado), mensagem pré-preenchida e assinatura do usuário autenticado sem cargo Gestor/Titular, registro de contato após operação e remarcação pelo mesmo psicólogo e horários oficiais usando **as RPCs familiares já existentes**, mantendo falta e vínculos. Commits `ccf9d177` e `4503fe91`.
+- **Teste:** criado contrato estático `tests/unit/no-shows-family-unified-whatsapp.test.ts` no commit `adf30acb`. Teste automatizado, build verde, deploy Cloudflare e homologação operacional **não confirmados**. Consulta GitHub Actions do commit de interface `4503fe91` retornou `failure`; motivo não comprovado. Necessário validar em sessão AO/administrador real a exibição na fila única, abertura do WhatsApp do próprio familiar, registro de contato, seleção de vaga, remarcação e encerramento efetivo da pendência **sem duplicidade e sem alteração da ausência original**.
+- **Estado:** 🟢 código e ampliação restrita da RPC aplicados; 🟡 publicação e homologação da experiência em produção pendentes. Não declarar concluída operacionalmente antes do teste pela Titular.
+
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
