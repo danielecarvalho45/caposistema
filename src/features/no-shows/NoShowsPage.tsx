@@ -292,7 +292,7 @@ export function NoShowsPage({
     ).then(result => {
       if (!active) return
       const upcoming = result.status === 'success'
-        ? result.data.find(session => session.group_id === groupContext.groupId && !session.blocked &&
+        ? result.data.find(session => session.group_id === groupContext.groupId && !session.blocked && new Date(session.start).getTime() > Date.now() &&
             session.participants.filter(person => !['cancelado','remarcado'].includes(person.attendance_status)).length < session.capacity &&
             !session.participants.some(person => person.patient_id === selected.patient_id &&
               !['cancelado','remarcado','faltou'].includes(person.attendance_status)))
