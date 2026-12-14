@@ -3638,6 +3638,7 @@ export function createRpcService(transport: RpcTransport) {
           date: string
           start: string
           end: string
+          blocked?: boolean
           participants: readonly {
             appointment_id: string
             patient_id: string
