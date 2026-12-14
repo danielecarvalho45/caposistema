@@ -311,6 +311,15 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Sem alterações** no banco, PDFs já gerados, dados do paciente, identidade médica ou autorizações. Teste estático `tests/unit/dentistry-pdf-download-filename.test.ts` adicionado, sem execução CI confirmada.
 - **Estado:** 🟢 código implementado. 🟡 publicação do frontend e comportamento do navegador no ambiente real pendentes de validação.
 
+## 14/12/2026 — Correção da Fila de Faltosos para pacientes do Grupo de Arteterapia
+
+- **Falha reportada:** “NÃO CONSIGO PELA FILA DE FALTOSOS MARCAR PACIENTES DO GRUPO DE ARTERAPIA”. A Fila de Faltosos em `src/features/no-shows/NoShowsPage.tsx` redirecionava indiscriminadamente ao fluxo individual `/agenda origin=no_show_reschedule` — que usa `reschedule_appointment_for_interface`, incompatível com sessões coletivas.
+- **Confirmação técnica somente leitura:** existem **6 faltosos associados a `psychology_group_block_id`**, todos com acompanhamentos ainda abertos no instante da auditoria. A função coletiva `reschedule_psychology_group_participant_for_interface` já existia, mas marcava toda origem `manual`, sem disparar o fechamento da fila de faltosos.
+- **Banco aplicado:** migração `supabase/migrations/20261214160000_group_no_show_rescheduling.sql`, commit `218a1ee3`. Acrescentada RPC `get_no_show_group_context_for_interface(uuid)` que identifica se o agendamento é coletivo apenas em contexto autorizado (Auth, Termo, Administrativo, visibilidade paciente). Remarcação de grupo passa a escrever `reschedule_origin='faltoso'` **somente quando `v_old.attendance_status='faltou'`**; assim a trigger `close_no_show_followup_after_reschedule` fecha ocorrência vinculada, registra histórico e envia notificação ao profissional **apenas depois da nova vaga confirmada na mesma transação**. Para outros estados mantém origem `manual`. Não cria paciente nem converte grupo em consulta individual.
+- **Interface e transporte RPC:** `src/lib/supabase/rpc.ts` registra `getNoShowGroupContext` e `case get_no_show_group_context_for_interface` (commit `372a3224`). `src/features/no-shows/NoShowsPage.tsx` identifica automaticamente se a falta é de grupo e exibe **“Remarcar participante no grupo”**, com campo Nova data da sessão e Motivo opcional; exige sessão coletiva válida e vaga livre no backend. Caso a falta seja individual, mantém fluxo existente; se falhar a identificação, **não** abre remarcação individual por engano (commit `c65dff82`).
+- **Teste de regressão estrutural** `tests/unit/no-shows-group-arteterapia-reschedule.test.ts`, commit subsequente. Não foi executada suíte de testes ou operação em paciente real neste momento.
+- **Estado:** 🟢 migração aplicada e interface corrigida no `main`; 🟡 publicar no Cloudflare e realizar teste funcional com usuário autorizado, sem alterar os 6 faltosos até nova vaga ser confirmada. Não declarar produção homologada sem teste.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
