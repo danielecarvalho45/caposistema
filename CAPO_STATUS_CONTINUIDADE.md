@@ -320,6 +320,50 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Teste de regressão estrutural** `tests/unit/no-shows-group-arteterapia-reschedule.test.ts`, commit subsequente. Não foi executada suíte de testes ou operação em paciente real neste momento.
 - **Estado:** 🟢 migração aplicada e interface corrigida no `main`; 🟡 publicar no Cloudflare e realizar teste funcional com usuário autorizado, sem alterar os 6 faltosos até nova vaga ser confirmada. Não declarar produção homologada sem teste.
 
+
+## 14/12/2026 — DESENHO FUNCIONAL REGISTRADO — Faltosos de Arteterapia (Scheilla)
+
+**Origem:** relato da Titular e definição conjunta do fluxo neste chat. **Estado: desenho/documentação apenas; NÃO implementar, publicar, migrar nem alterar dados sem autorização expressa posterior.** Esta definição complementa a correção técnica incompleta acima; não equivale a homologação da interface.
+
+### Fluxograma
+
+```mermaid
+flowchart TD
+ A["Fila de Faltosos"] --> B["Abrir pendência do paciente"]
+ B --> C["CAPO reconhece vínculo existente com Arteterapia"]
+ C --> D["Reagendar: mostrar sessão oficial do grupo primeiro e horários livres da Scheilla no dia"]
+ D --> E{"Providência escolhida"}
+ E -->|"Nova sessão coletiva"| F["Selecionar data e horário oficial da Arteterapia com vaga"]
+ E -->|"Atendimento individual solicitado"| G["Selecionar vaga individual livre da Scheilla"]
+ E -->|"Encerramento formal no grupo"| H["Abrir fluxo formal de encerramento da participação em Arteterapia"]
+ F --> I["Confirmar somente agendamento coletivo; preservar vínculo"]
+ G --> J["Confirmar somente atendimento individual; preservar vínculo com Arteterapia"]
+ H --> K["Concluir desligamento do grupo somente após formalização autorizada"]
+ I --> L["Atualizar ocorrência de falta e histórico conforme providência confirmada"]
+ J --> L
+ K --> L
+```
+
+### Regras de negócio definidas pela Titular
+
+1. O CAPO **já identifica** o paciente como participante de Arteterapia ao registrar a falta e ao abrir sua pendência. Reutilizar esse vínculo, sem reconstruir a identificação ou criar agendamento individual como substituição implícita.
+2. Ao selecionar **Reagendar**, mostrar em primeiro lugar **o horário/sessão oficial da Arteterapia daquele paciente** e, na mesma visualização, **os outros horários livres do dia** da agenda da Scheilla, para permitir remanejamento. Datas, horários, capacidade, disponibilidade e bloqueios devem refletir agenda oficial, não valores fixos no frontend.
+3. **Remarcar no grupo:** selecionar uma sessão coletiva válida com vaga, registrar somente a nova participação, preservar grupo e histórico. Não criar consulta individual.
+4. **Agendamento individual solicitado:** selecionar um horário individual livre e criar **somente o agendamento individual escolhido**. O paciente **PERMANECE no grupo de Arteterapia**; o agendamento individual não substitui nem encerra o vínculo com o grupo, não apaga reservas e não agenda automaticamente próximo grupo.
+5. **Retirada do grupo:** só pode ocorrer por **encerramento formal da participação na Arteterapia**, em fluxo próprio autorizado e auditável. Nunca inferir encerramento por pedido de atendimento individual, falta ou remarcação. O encerramento da participação no grupo não implica encerramento automático do acompanhamento geral CAPO.
+6. Na Fila de Faltosos, cada opção registra somente sua providência efetiva, preservando falta original, histórico, vínculo do paciente, auditoria, permissões, RLS e notificações pertinentes. **Não encerrar pendência por mera abertura/seleção de horário**, mas somente após ação confirmada. Sem vaga ou com conflito, não criar reserva inválida.
+7. Preservar todas as regras previamente homologadas da agenda mista Scheilla, Arteterapia, atendimentos individuais, familiares, bloqueios, grupo e demais profissionais. **Não modificar outros fluxos nem alterar banco/interface nesta etapa documental.**
+
+### Critérios de aceite para eventual execução autorizada
+
+- Faltoso de Arteterapia abre a sessão coletiva original/próximas sessões válidas **com data, hora e vagas reais**, junto aos horários individuais livres do dia; não abre automaticamente a agenda individual.
+- Agendar nova sessão do grupo mantém modalidade grupo; agendar individual mantém o vínculo com grupo; desligamento só por encerramento formal.
+- Registrar exclusivamente a opção escolhida, com confirmação efetiva, sem duplicar agendamentos nem fechar ocorrência prematuramente.
+- Verificar bloqueios, capacidade, remanejamento e ausência de regressões em funções homologadas da Scheilla.
+
+**Próximo passo:** aguardar conclusão dos relatos da Titular, diagnóstico somente leitura e autorização expressa de implementação. A regra funcional foi **registrada**, não aplicada ao CAPO ativo.
+
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
