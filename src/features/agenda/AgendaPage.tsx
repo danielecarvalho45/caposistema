@@ -1844,7 +1844,13 @@ export function AgendaPage({
     setLastRescheduledContact(null)
     setRescheduleOrigin('manual')
     setRescheduleReason('')
-    setRescheduleTargetDate(capoTodayIso())
+    // Remarcar somente o horário deve manter, por padrão, o dia da consulta.
+    // O operador continua podendo escolher outra data manualmente.
+    setRescheduleTargetDate(
+      new Date(appointment.appointment_date).toLocaleDateString('en-CA', {
+        timeZone: 'America/Sao_Paulo',
+      }),
+    )
     setAppointmentFeedback(null)
   }
 
@@ -3184,7 +3190,7 @@ export function AgendaPage({
       setMovementKind('remarcacao')
       setRescheduleOrigin('manual')
       setRescheduleReason('')
-      setRescheduleTargetDate(capoTodayIso())
+      setRescheduleTargetDate(requestedSlotDate || capoTodayIso())
       setAppointmentFeedback(null)
       if (requestedSlotDate) {
         setConsultationStartDate(requestedSlotDate)
@@ -3243,7 +3249,7 @@ export function AgendaPage({
       setRescheduleOrigin('alteracao_agenda')
       setRescheduleReason('Bloqueio de agenda')
       setSelectedRescheduleSlotStart('')
-      setRescheduleTargetDate(capoTodayIso())
+      setRescheduleTargetDate(requestedSlotDate || capoTodayIso())
       setAppointmentFeedback('Remanejamento pelo CAPO / Bloqueio de agenda. Escolha um horário disponível para o mesmo profissional.')
       return
     }
