@@ -6,11 +6,12 @@ import { COMMUNICATION_UPDATED_EVENT, hasIncomingCommunication, isCommunicationI
 import './internal-communication.css'
 
 type Recipient = { account_id: string; name: string; function_title: string; can_receive_admin_demand: boolean }
-type Message = { id: string; author_id: string; body: string; created_at: string }
+type Message = { id: string; author_id: string; author_name?: string; body: string; created_at: string }
+type ParticipantRead = { account_id: string; name: string; read_at: string | null }
 type Event = { id: string; event_type: string; actor_id: string; from_status: string | null; to_status: string; created_at: string }
 type Thread = {
   id: string; kind: 'recado' | 'demanda_administrativa'; subject: string; body: string
-  status: string; sender_id: string; recipient_id: string; sender_name: string
+  status: string; sender_id: string; recipient_id: string; recipient_ids?: string[]; participant_reads?: ParticipantRead[]; sender_name: string
   recipient_name: string; patient_id: string | null; patient_name: string | null
   updated_at: string; unread: boolean; recipient_read_at: string | null; messages: Message[]; events: Event[]
 }
@@ -186,9 +187,9 @@ export function InternalCommunicationPage({ accessContext }: Readonly<{ accessCo
         </label>
         {!isAdmin && <p className="capo-comm-hint">Para solicitar providências ao Administrativo, utilize o módulo Solicitações. Mensagens entre profissionais não representam pedidos oficiais.</p>}
         <p className="capo-comm-hint">{kind === 'recado'
-          ? 'Recados não geram solicitações nem autorizam mudanças de agenda.'
+          ? 'Recados não geram solicitações nem autorizam mudanças de agenda. Ao selecionar várias pessoas, as respostas aparecem na mesma conversa em grupo.'
           : 'Somente o Administrativo pode direcionar uma demanda oficial; o destinatário registra resposta e o Administrativo conclui.'}</p>
-        <fieldset><legend>Destinatários (respostas individuais)</legend>
+        <fieldset><legend>Destinatários {kind === 'recado' ? '(conversa em grupo ao selecionar vários)' : '(demandas individuais)'}</legend>
           <div className="capo-comm-people">
             {recipients.filter(r => kind === 'recado' || r.can_receive_admin_demand).map(r => <label key={r.account_id}>
               <input type="checkbox" checked={recipientIds.includes(r.account_id)}
@@ -222,21 +223,23 @@ export function InternalCommunicationPage({ accessContext }: Readonly<{ accessCo
           {inbox.map(t => <button type="button" key={t.id} className={selectedId === t.id ? 'is-selected' : ''}
             onClick={() => { setSelectedId(t.id); setReply('') }}>
             <strong>{hasIncomingCommunication(t, myAccountId) ? '● ' : ''}{t.subject}</strong>
-            <span>{t.sender_id === myAccountId ? t.recipient_name : t.sender_name}</span>
+            <span>{t.sender_id === myAccountId ? (t.recipient_ids && t.recipient_ids.length > 1 ? `${t.recipient_ids.length} destinatários · grupo` : t.recipient_name) : t.sender_name}</span>
             <small>{t.kind === 'recado' ? 'Recado' : 'Demanda administrativa'} · {stamp(t.updated_at)}{t.kind !== 'recado' ? ' · '+t.status.replace('_',' ') : ''}</small>
           </button>)}
         </div>
         <article className="capo-comm-detail">
           {!selected ? <p>Selecione uma comunicação para ler e responder.</p> : <>
             <h3>{selected.subject}</h3>
-            <p><strong>De:</strong> {selected.sender_name} · <strong>Para:</strong> {selected.recipient_name}</p>
+            <p><strong>De:</strong> {selected.sender_name} · <strong>Para:</strong> {selected.participant_reads && selected.participant_reads.length > 2 ? selected.participant_reads.filter(p => p.account_id !== selected.sender_id).map(p => p.name).join(', ') : selected.recipient_name}</p>
             <p><strong>Tipo:</strong> {selected.kind === 'recado' ? 'Recado' : 'Demanda do Administrativo'}
               {selected.patient_name ? ' · Paciente: '+selected.patient_name : ''}</p>
-            {selected.sender_id === myAccountId && <p><strong>Leitura pelo destinatário:</strong> {selected.recipient_read_at ? 'Visualizada em '+stamp(selected.recipient_read_at) : 'Aguardando leitura'}</p>}
+            {selected.sender_id === myAccountId && (selected.participant_reads && selected.participant_reads.length > 2
+              ? <p><strong>Leituras:</strong> {selected.participant_reads.filter(p => p.account_id !== selected.sender_id).map(p => `${p.name}: ${p.read_at ? stamp(p.read_at) : 'Aguardando'}`).join(' · ')}</p>
+              : <p><strong>Leitura pelo destinatário:</strong> {selected.recipient_read_at ? 'Visualizada em '+stamp(selected.recipient_read_at) : 'Aguardando leitura'}</p>)}
             {selected.kind === 'demanda_administrativa' && <p><strong>Situação:</strong> {selected.status.replace('_',' ')}</p>}
             <div className="capo-comm-conversation">
               {selected.messages.map(m => <div key={m.id} className={m.author_id === myAccountId ? 'is-own' : ''}>
-                <small>{m.author_id === myAccountId ? 'Você' : m.author_id === selected.sender_id ? selected.sender_name : selected.recipient_name} · {stamp(m.created_at)}</small>
+                <small>{m.author_id === myAccountId ? 'Você' : m.author_name || (m.author_id === selected.sender_id ? selected.sender_name : selected.recipient_name)} · {stamp(m.created_at)}</small>
                 <p>{m.body}</p>
               </div>)}
             </div>
