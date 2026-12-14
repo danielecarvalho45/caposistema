@@ -303,6 +303,14 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Conferência após gravação:** exceção de 13:40–14:40 existe, ativa e vinculada à Juliana na tabela de alocação CAPO; a consulta original das 13:10 continua agendada (1), as duas novas vagas não possuem agendamento registrado (0).
 - **Estado:** 🟢 abertura pontual no banco confirmada; a disponibilidade visível na interface após atualização ainda depende de sessão autenticada da titular. Se não surgirem as vagas, investigar o seletor de vagas e a regra de priorização de múltiplas configurações de agenda na função `get_available_appointment_slots`, não alterar dados reais por suposição.
 
+## 14/12/2026 — Download do PDF Odontologia pelo nome do paciente
+
+- **Solicitação da titular:** no botão Baixar PDF, o encaminhamento odontológico deve ser salvo automaticamente com o nome do paciente, para fácil localização, como no fluxo do Transporte.
+- **Causa observada:** `DentistryPage.tsx` usava apenas número CAPO/UUID no `link.download`, enquanto `createSignedUrl(...,{download:true})` não informava o nome ao Storage; navegadores podiam ignorar atributo `download` em URL de outra origem.
+- **Correção entregue no `main`, commit `4b2c2c989d2f890c6f2b62521e8a956f5932d457`:** criada `dentistryDownloadFilename(referral)` com nome do paciente, transliteração de acentos e saneamento de caracteres. Passa o mesmo nome ao `createSignedUrl(path, 120, {download: filename})` e ao `link.download`; ex.: `encaminhamento-odontologico-Jerusa-Carla-Alves-Elias.pdf`. Usa UUID apenas como fallback quando nome não existe. Visualizar PDF permanece sem forçar download.
+- **Sem alterações** no banco, PDFs já gerados, dados do paciente, identidade médica ou autorizações. Teste estático `tests/unit/dentistry-pdf-download-filename.test.ts` adicionado, sem execução CI confirmada.
+- **Estado:** 🟢 código implementado. 🟡 publicação do frontend e comportamento do navegador no ambiente real pendentes de validação.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
