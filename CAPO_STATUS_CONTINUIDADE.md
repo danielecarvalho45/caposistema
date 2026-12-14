@@ -364,6 +364,18 @@ flowchart TD
 **Próximo passo:** aguardar conclusão dos relatos da Titular, diagnóstico somente leitura e autorização expressa de implementação. A regra funcional foi **registrada**, não aplicada ao CAPO ativo.
 
 
+
+## 14/12/2026 — IMPLEMENTAÇÃO PARCIAL AUTORIZADA (VERDE) — Faltosos da Arteterapia / Scheilla
+
+- **Autorização:** após aprovação do desenho registrado no bloco anterior, Titular determinou “VERDE IMPLANTAR”.
+- **Interface no `main`:** `NoShowsPage.tsx` consulta o vínculo do grupo já identificado; carrega automaticamente a próxima sessão futura elegível do **mesmo grupo** (em até 42 dias); permite escolher outra data e exibe **horário coletivo, capacidade/ocupação/bloqueio** junto dos **horários individuais livres da Scheilla** na data escolhida. Exibe alternativas Remarcar no grupo, Agendar somente individual, Encerramento formal. Alterações commits `6440c9b2`, `2bc01416`, `714d292d`. `rpc.ts` adicionou o transporte de agendamento individual e tipou o indicador de bloqueio da sessão (commits `d392aa06` e `27d41c46`).
+- **Remarcação coletiva:** permanece na RPC oficial existente, sem marcar atendimento individual. Migração `20261214174500_preserve_arteterapia_no_show_history.sql` aplicada com `success=true`: ausência original `faltou` permanece no histórico em vez de ser reclassificada como `remarcado`; nova reserva válida referencia a falta e aciona o fechamento transacional da pendência.
+- **Agendamento individual solicitado:** migração `20261214173000_arteterapia_no_show_individual_preserve_group.sql` aplicada com `success=true`. Nova RPC autenticada e restrita ao administrador/Administrativo Operacional `book_arteterapia_no_show_individual_for_interface(uuid,timestamptz)`: exige falta real do grupo, pendência aberta, contexto de paciente e horário futuro; utiliza a **RPC oficial individual** `create_appointment_for_interface`, sem modificar vínculo do grupo nem presença histórica. Após inserir a vaga, liga `rescheduled_from_id` e `reschedule_origin='faltoso'` para acionar o encerramento administrativo transacional existente. Conferido em SQL que `anon` não executa a nova RPC.
+- **Encerramento formal de participação:** a opção informativa está visível na interface e remete à área de Encerramentos, mas **não implementa desligamento automático do grupo**. A modelagem atual das participações usa `patient_appointments.psychology_group_block_id`; não foi localizada RPC própria que formalize desligamento específico do grupo mantendo o acompanhamento CAPO. Não presumir que o fluxo geral de Encerramentos resolve essa distinção. Uma implementação futura deste ato requer decisão específica e testes para preservar consultas agendadas e impedir nova recorrência indevida.
+- **Testes:** contrato estático `tests/unit/no-shows-group-arteterapia-reschedule.test.ts` ampliado no commit `72c6be74`, **não executado**; consulta de definição/grants das duas RPCs feita no Supabase de produção e ambas foram encontradas. O GitHub Actions `npm run build` do commit `72c6be74` concluiu **failure**, logs indisponíveis (retorno BlobNotFound/404); não é possível afirmar build nem publicação do frontend. Nenhum agendamento de paciente real foi criado em teste e nenhuma confirmação na interface publicada ocorreu.
+- **Estado real:** 🟢 regras documentadas e código enviado a `main`, migrações pontuais aplicadas; 🟡 **implantação operacional completa NÃO HOMOLOGADA**: verificar build/deploy, navegação real, horários, proteção de grupo, data e falta histórica em conta autorizada, corrigindo somente erros confirmados. **Não reabrir outras funcionalidades já homologadas**.
+
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
