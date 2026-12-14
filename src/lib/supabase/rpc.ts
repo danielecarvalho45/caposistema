@@ -3653,6 +3653,7 @@ export function createRpcService(transport: RpcTransport) {
         args: { p_appointment_id: appointmentId },
         parse: (value) => value as {
           is_group: boolean
+          group_id: string | null
           appointment_id: string
           attendance_status: string
         },
