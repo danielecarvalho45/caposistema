@@ -3668,6 +3668,13 @@ export function createRpcService(transport: RpcTransport) {
           new_appointment_id: string; new_appointment_start: string;
         },
       }),
+    bookArteterapiaNoShowIndividual: (appointmentId: string, slotStart: string) =>
+      execute({
+        transport,
+        operation: 'book_arteterapia_no_show_individual_for_interface',
+        args: { p_appointment_id: appointmentId, p_slot_start: slotStart },
+        parse: (value) => value as { success: boolean; appointment_id: string; appointment_date: string },
+      }),
     bookPsychologyGroupParticipant: (groupId: string, date: string, patientId: string) =>
       execute({
         transport,
@@ -4499,6 +4506,11 @@ export function createSupabaseTransport(
           p_appointment_id: String(args?.p_appointment_id ?? ''),
           p_new_date: String(args?.p_new_date ?? ''),
           p_reason: typeof args?.p_reason === 'string' ? args.p_reason : null,
+        })
+      case 'book_arteterapia_no_show_individual_for_interface':
+        return client.rpc(operation, {
+          p_appointment_id: String(args?.p_appointment_id ?? ''),
+          p_slot_start: String(args?.p_slot_start ?? ''),
         })
       case 'book_psychology_group_participant_for_interface':
         return client.rpc(operation, {
