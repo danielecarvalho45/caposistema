@@ -278,6 +278,30 @@ export function NoShowsPage({
     return () => { active = false }
   }, [selected?.appointment_id, selected?.professional_id, groupContext?.groupId, groupContext?.isGroup, groupTargetDate])
 
+  // Ao abrir a pendência, localizar a próxima sessão válida do grupo específico.
+  // O Administrativo também pode escolher outra data para remanejamento.
+  useEffect(() => {
+    if (!selected || !groupContext?.isGroup || !groupContext.groupId ||
+        groupContext.appointmentId !== selected.appointment_id) return
+    let active = true
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+    const horizon = new Date(today + 'T12:00:00Z')
+    horizon.setUTCDate(horizon.getUTCDate() + 42)
+    void getRpcService().getPsychologyGroupSessions(
+      selected.professional_id, today, horizon.toISOString().slice(0,10),
+    ).then(result => {
+      if (!active) return
+      const upcoming = result.status === 'success'
+        ? result.data.find(session => session.group_id === groupContext.groupId && !session.blocked &&
+            session.participants.filter(person => !['cancelado','remarcado'].includes(person.attendance_status)).length < session.capacity &&
+            !session.participants.some(person => person.patient_id === selected.patient_id &&
+              !['cancelado','remarcado','faltou'].includes(person.attendance_status)))
+        : null
+      setGroupTargetDate(current => current || upcoming?.date || today)
+    }).catch(() => { if (active) setGroupTargetDate(current => current || today) })
+    return () => { active = false }
+  }, [selected?.appointment_id, selected?.professional_id, selected?.patient_id, groupContext?.groupId, groupContext?.isGroup])
+
   async function bookNoShowIndividual() {
     if (!selected || !groupContext?.isGroup || !individualSlot || busy || groupAvailableLoading || groupAvailableError) return
     if (!groupSlots.some(slot => slot.slot_start === individualSlot)) return
