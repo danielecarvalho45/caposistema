@@ -295,6 +295,14 @@ Atualizado em 2026-09-16. Status técnico; não substitui homologação da respo
 - **Estado:** 🟢 código alterado em `main`; 🟡 publicação Cloudflare/execução do fluxo pela gestora ainda não confirmada. Não afirmar que toda causa possível de remarcação foi eliminada; caso a operação falhe após escolher novo horário, consultar a mensagem e o log da RPC no instante da tentativa.
 - **Escopo de segurança mantido:** sem SQL/DDL, alteração em agendamentos reais, flexibilização de RLS, mudança de regra de horário ou desvinculação do profissional.
 
+## 14/12/2026 — Duas vagas extras CAPO para Juliana hoje, preservando SAD
+
+- **Solicitação expressa:** abrir duas vagas em 14/12/2026 na agenda de Juliana Teixeira Rios Camargo, referindo-se ao intervalo a partir de 13:10 até 14:10; **13:10–13:40 já estava agendado**. Para preservar o agendamento e oferecer duas novas vagas de 30 minutos, foi comunicada à titular a janela de **13:40–14:40**, que resulta em início de vagas **13:40 e 14:10**, término às **14:10 e 14:40**, respectivamente.
+- **Validação anterior à alteração:** ZERO conflitos em consultas CAPO ativas, consultas externas SAD, cancelamentos/bloqueios e bloqueios recorrentes no período de 13:40–14:40. Link externo SAD da profissional permanece ativo; não foi desabilitado. Configuração 30min e segunda-feira ativa.
+- **Execução em Supabase de produção:** migration `supabase/migrations/20261214124500_juliana_two_capo_slots_20261214.sql`, commit `c62a6e1b87302ba252342485ca6139425a7f39df`, aplicada com `success=true`. Criada exceção `atendimento_extra` da agenda config `8a592d0f-a44c-4b55-b379-9b4fc86c2c77` para `2026-12-14` **13:40–14:40**, vinculada à tabela privada `private.capo_monday_capo_exception_allocations`. Não altera agenda semanal, disponibilidades de outras datas, SAD externo, dados de pacientes ou agendamentos existentes.
+- **Conferência após gravação:** exceção de 13:40–14:40 existe, ativa e vinculada à Juliana na tabela de alocação CAPO; a consulta original das 13:10 continua agendada (1), as duas novas vagas não possuem agendamento registrado (0).
+- **Estado:** 🟢 abertura pontual no banco confirmada; a disponibilidade visível na interface após atualização ainda depende de sessão autenticada da titular. Se não surgirem as vagas, investigar o seletor de vagas e a regra de priorização de múltiplas configurações de agenda na função `get_available_appointment_slots`, não alterar dados reais por suposição.
+
 ## Regras
 
 - Frentes independentes avançam simultaneamente.
