@@ -317,7 +317,7 @@ export function TechnicalPage({
   ) {
     if (supportBusy) return
     const response = supportResponse.trim()
-    if (action !== 'iniciar' && response.length < 3) {
+    if (response.length < 3) {
       setSupportFeedback('Informe uma resposta ou justificativa com pelo menos três caracteres.')
       return
     }
@@ -562,7 +562,7 @@ export function TechnicalPage({
         <article className="technical-card">
           <h3>Chamados de suporte recebidos</h3>
           <label>
-            Resposta / justificativa técnica
+            Mensagem ao solicitante / justificativa técnica
             <textarea
               value={supportResponse}
               onChange={(event) => setSupportResponse(event.target.value)}
@@ -588,7 +588,7 @@ export function TechnicalPage({
                   </button>
                   <div>
                     {request.status === 'pendente' && (
-                      <button type="button" disabled={supportBusy} onClick={() => void processSupport(request, 'iniciar')}>Iniciar atendimento</button>
+                      <button type="button" disabled={supportBusy || supportResponse.trim().length < 3} onClick={() => void processSupport(request, 'iniciar')}>Iniciar atendimento e enviar mensagem</button>
                     )}
                     {request.status === 'em_atendimento' && (
                       <>
