@@ -414,3 +414,13 @@ flowchart TD
 - Núcleo compartilhado exige integração central.
 - Não criar dados fictícios, mocks persistentes, bypass ou contratos clínicos por inferência.
 - `PRONTA PARA HOMOLOGAÇÃO` não significa aprovada ou congelada.
+
+
+## 15/12/2026 — Correção cirúrgica: mensagem ao solicitante na abertura de atendimento técnico
+
+- **Relato:** ao iniciar chamado na Área Técnica, o operador não conseguia encaminhar sua mensagem ao solicitante.
+- **Causa confirmada:** `TechnicalPage.tsx` enviava texto opcional ao iniciar, mas `process_technical_support_request_for_interface` não persistia `p_response` na ação `iniciar` e disparava uma notificação genérica, sem o texto informado.
+- **Backend:** migration `20261215153000_technical_support_initial_message.sql` registrada no `main` e aplicada com sucesso ao Supabase oficial. No início do atendimento, `technical_response` passa a persistir a mensagem, quando fornecida, e a notificação direta ao solicitante inclui seu conteúdo. A RPC, papéis, histórico, demais ações e segurança permanecem preservados.
+- **Interface:** `src/features/technical/TechnicalPage.tsx` exige mensagem de ao menos 3 caracteres antes de habilitar `Iniciar atendimento e enviar mensagem` e mantém a atualização e recarga do histórico após confirmação da RPC.
+- **Verificação física:** função atual do banco contém as duas correções; `anon` não possui EXECUTE na RPC, `authenticated` preserva a chamada autorizada. Não foram criados chamados fictícios nem alterados dados de usuários para testes.
+- **Pendência técnica:** build, ensaio autenticado de envio/recebimento da notificação e publicação Cloudflare não foram confirmados nesta intervenção. Não declarar homologação de produção até esses testes.
