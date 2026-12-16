@@ -173,11 +173,20 @@ export function AppShell({
   const operationalOnlyPaths = ['/faltosos', '/busca-ativa']
   const operationalItems = hasRole('administrativo_operacional') && mainArea !== 'operacional' ? mainItems.filter((item) => operationalOnlyPaths.includes(item.path)) : []
   const primaryItems = mainItems.filter((item) => !operationalItems.includes(item))
+  // A função acumulada de Coordenação deve ter seus módulos próprios,
+  // mesmo quando o contexto principal autorizado é a atuação profissional.
+  const accumulatedCoordinationLinks: readonly { path: AppRoute; label: string; icon: string }[] =
+    hasRole('coordenador') ? [
+      { path: '/coordenacao', label: 'Painel da Coordenação', icon: '◇' },
+      { path: '/coordenacao/busca-ativa', label: 'Busca Ativa da Coordenação', icon: '⌕' },
+      { path: '/coordenacao/timeline', label: 'Linha do Tempo Operacional', icon: '◷' },
+      { path: '/coordenacao/auditoria', label: 'Auditoria Operacional', icon: '▥' },
+    ].filter(({ path }) => canAccessAppRoute(accessContext, path)) : []
   const accumulatedGroups = [
     { id: 'operacional', label: 'Operacional', tone: 'operacional', icon: 'operacional' as const, items: mainArea === 'operacional' ? primaryItems.filter((item) => !professionalItems.includes(item)) : operationalItems },
     { id: 'profissional', label: 'Profissional', tone: 'profissional', icon: 'profissional' as const, items: mainArea === 'profissional' ? primaryItems : professionalItems },
     { id: 'gestor', label: 'Gestor', tone: 'gestor', icon: 'gestor' as const, items: accumulatedNavigation.filter((item) => item.path.startsWith('/gestor/')) },
-    { id: 'coordenacao', label: 'Coordenação', tone: 'gestor', icon: 'gestor' as const, items: [...(mainArea === 'coordenacao' ? primaryItems.filter((item) => !professionalItems.includes(item)) : []), ...accumulatedNavigation.filter((item) => item.path === '/coordenacao')] },
+    { id: 'coordenacao', label: 'Coordenação', tone: 'gestor', icon: 'gestor' as const, items: [...(mainArea === 'coordenacao' ? primaryItems.filter((item) => !professionalItems.includes(item)) : []), ...accumulatedCoordinationLinks] },
     { id: 'ti', label: 'TI', tone: 'ti', icon: 'ti' as const, items: [...(mainArea === 'ti' ? primaryItems.filter((item) => !professionalItems.includes(item)) : []), ...technicalNavigation] },
   ].filter((group) => group.items.length > 0)
   // Classify existing authorized destinations by activity, not by new permissions.
