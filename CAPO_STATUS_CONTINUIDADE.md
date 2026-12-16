@@ -424,3 +424,13 @@ flowchart TD
 - **Interface:** `src/features/technical/TechnicalPage.tsx` exige mensagem de ao menos 3 caracteres antes de habilitar `Iniciar atendimento e enviar mensagem` e mantém a atualização e recarga do histórico após confirmação da RPC.
 - **Verificação física:** função atual do banco contém as duas correções; `anon` não possui EXECUTE na RPC, `authenticated` preserva a chamada autorizada. Não foram criados chamados fictícios nem alterados dados de usuários para testes.
 - **Pendência técnica:** build, ensaio autenticado de envio/recebimento da notificação e publicação Cloudflare não foram confirmados nesta intervenção. Não declarar homologação de produção até esses testes.
+
+
+## 16/12/2026 — Correção cirúrgica: busca da agenda da psicóloga ao remarcar familiar faltoso
+
+- **Relato:** fluxo Faltosos não conseguia consultar agenda profissional para remarcar Fabiana (Familiar/Cuidador).
+- **Conferência física em leitura:** Fabiana Nunes de Rezende consta em `public.family_members`, com falta de Psicologia em 07/12/2026, profissional Jaqueline Valéria de Almeida, e acompanhamento familiar `contatado` ainda sem novo agendamento. Não consta como paciente em `public.patients`; portanto usar o fluxo já autorizado de faltosos familiares, sem cadastro duplicado.
+- **Causa confirmada no código:** em `FamilyNoShowsPanel.tsx`, `CapoDateInput` entrega `event.target.value` em ISO, mas o handler fazia `setDate(next)` e armazenava o objeto de evento, quebrando a busca `getAvailableAppointmentSlots(professional_id,date)`.
+- **Correção:** handler alterado para `setDate(event.target.value)`, limpando vagas, seleção e avisos anteriores quando a data muda. Não altera agenda, bloqueios, registros nem contratos do banco.
+- **Teste de regressão:** teste estático de contrato adicionado em `tests/unit/no-shows-family-unified-whatsapp.test.ts` para impedir a reintrodução do handler incorreto. Execução do build/testes e publicação Cloudflare não verificadas nesta etapa.
+- **Estado:** código registrado no `main`, não houve remarcação real nem modificação dos dados da Fabiana. Exige ensaio em sessão autorizada após publicação da versão corrigida.
