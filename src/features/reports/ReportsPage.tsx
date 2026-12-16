@@ -255,7 +255,7 @@ function AuthorizedReportsPage({ accessContext, integration }: Readonly<{
   const hasProfessionalRole = Boolean(accessContext.professional_id) &&
     accessContext.roles.some((role) => role.code === 'profissional')
   const [reportView, setReportView] = useState<'gerencial' | 'especialidade'>(
-    accessContext.primary_context.code === 'profissional' ? 'especialidade' : 'gerencial',
+    accessContext.primary_context.code === 'profissional' && location.state?.origin !== 'coordination_management_reports' ? 'especialidade' : 'gerencial',
   )
   const isProfessional = hasProfessionalRole && (!hasManagerRole || reportView === 'especialidade')
   const isManager = hasManagerRole && (!hasProfessionalRole || reportView === 'gerencial')
