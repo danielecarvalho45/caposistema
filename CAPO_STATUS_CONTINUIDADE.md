@@ -434,3 +434,12 @@ flowchart TD
 - **Correção:** handler alterado para `setDate(event.target.value)`, limpando vagas, seleção e avisos anteriores quando a data muda. Não altera agenda, bloqueios, registros nem contratos do banco.
 - **Teste de regressão:** teste estático de contrato adicionado em `tests/unit/no-shows-family-unified-whatsapp.test.ts` para impedir a reintrodução do handler incorreto. Execução do build/testes e publicação Cloudflare não verificadas nesta etapa.
 - **Estado:** código registrado no `main`, não houve remarcação real nem modificação dos dados da Fabiana. Exige ensaio em sessão autorizada após publicação da versão corrigida.
+
+
+## 16/12/2026 — Correção pontual de bloqueios no mesmo dia e horário
+
+- **Regra solicitada:** quando um profissional precisar corrigir um bloqueio operacional previamente registrado na mesma data e faixa horária, a última alteração validamente registrada deve prevalecer, sem que o registro anterior impeça a correção.
+- **Diagnóstico físico:** a função `public.create_agenda_period_for_interface` já substituía bloqueios gerais do tipo `bloqueio` por data, mas sua conferência de sobreposição rejeitava bloqueios operacionais preexistentes de tipos diferentes na mesma faixa exata.
+- **Aplicação:** migration `supabase/migrations/20261216150000_agenda_exact_block_correction_latest_wins.sql` inserida no `main` e aplicada ao Supabase CAPO oficial com `success=true`. Confere coincidência exata de data, início e término para tipos `bloqueio`, `reuniao`, `atividade` e `relatorio`; desativa registros anteriores correspondentes (sem DELETE) antes de criar o último registro na mesma transação. Preserva exceções de almoço/café, bloqueios estruturais, vínculos de grupos e registros ligados a solicitações de remanejamento, que não podem ser descartados silenciosamente.
+- **Verificação pós-migration:** definição ativa contém regra de exceção de sobreposição e desativação auditável; permissão EXECUTE para `anon` permanece negada. Nenhuma agenda, paciente ou bloqueio produtivo foi modificado em teste.
+- **Limitação:** a substituição automática nova cobre coincidência exata de data e faixa horária; sobreposições parciais ou solicitações de remanejamento ativas exigem procedimento próprio para preservar compromissos e pendências. Testes funcionais autenticados, build e publicação Cloudflare não verificados nesta etapa.
