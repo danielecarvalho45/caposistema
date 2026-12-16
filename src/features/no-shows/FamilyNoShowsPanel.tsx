@@ -137,7 +137,7 @@ export function FamilyNoShowsPanel({ item, accessContext, onRefresh }: {
       <button type="button" disabled={busy || notes.trim().length < 3} onClick={() => void contact()}>Registrar contato</button>
       <h4>Remanejamento / Remarcação</h4>
       <p>Remarcação com a mesma psicóloga da falta, utilizando a agenda oficial.</p>
-      <label>Nova data <CapoDateInput value={date} onChange={next => { setDate(next); setSlots([]); setSlot('') }} /></label>
+      <label>Nova data <CapoDateInput value={date} onChange={event => { setDate(event.target.value); setSlots([]); setSlot(''); setError(''); setFeedback('') }} /></label>
       <button type="button" disabled={!date || busy} onClick={() => void search()}>Consultar horários</button>
       {slots.length > 0 && <label>Horário disponível
         <select value={slot} onChange={e => setSlot(e.target.value)}>
