@@ -484,3 +484,14 @@ flowchart TD
 - **Pendência documentada:** `Contingência Operacional` consta do Manual (§7.1), mas não existe módulo funcional próprio no `CoordinationDashboard` atual. Necessário mapear o escopo técnico homologado antes de criar nova função; não inventar atalhos ou processos.
 - **Limites:** não foi possível executar interface real com sessão autenticada do Ilton, testar PDF baixado, clicar em aprovações, ou validar implantação Cloudflare. Nenhum dado operacional ou clínico foi alterado.
 - **Estado:** código e teste estático registrados no `main`, auditoria interna de contratos parcialmente concluída; testes automatizados e homologação funcional ainda pendentes.
+
+
+## 16/12/2026 — Diagnóstico GitHub Actions: falha pré-runner, não falha do build
+
+- **Fonte:** GitHub Actions, `Validate production build`, execução `49866790173` / commit `466aaa1017c0169a14d88d654bb80c068f212f4c`.
+- **Falha original:** job `npm run build` concluído em ~5 s, sem runner atribuído e com `steps=[]` (não houve checkout, `npm ci`, nem build).
+- **Comparação:** última execução `success` obtida em 17/10/2026; nela havia `runner_name` identificado e todas as etapas concluídas. A lista do GitHub contém falhas contínuas até a presente data, antes dos ajustes recentes de Coordenação.
+- **Reteste executado de fato:** solicitação de `rerun-failed-jobs` aceita pelo GitHub em 16/12/2026. Tentativa 2 da mesma execução: job `153679296563` falhou novamente em ~2 segundos, com `runner_id=0`, `runner_name='' ` e `steps=[]`. Nenhum teste de código foi executado.
+- **Diagnóstico:** bloqueio/falha de atribuição de runner hospedado pelo GitHub, em fase anterior ao YAML de etapas. Não atribuir ao Vite/React/TypeScript ou ao código CAPO sem execução real. O workflow `.github/workflows/validate-build.yml` usa `ubuntu-latest` e padrão de job válido que já teve execução aprovada.
+- **Dependência externa:** conta proprietária precisa consultar anotação do job no GitHub Actions e **Settings → Billing and licensing → Usage/Budgets** e eventuais notificações de restrição de Actions; se não houver motivo aparente, registrar chamado ao GitHub Support com IDs acima e horários UTC. Esta manutenção não tem permissão para alterar cobrança, política de runner ou desbloquear conta no provedor.
+- **Estado honesto:** não resolvido no provedor, mas causa isolada; sem alterações de aplicativo ou Supabase nesta investigação. Correções de Coordenação aguardam validação de build quando runner voltar a iniciar.
