@@ -85,6 +85,8 @@ export function CoordinationDashboard({ accessContext }: { accessContext: Access
   const [team, setTeam] = useState<AsyncState<unknown>>(loadingState)
   const [agenda, setAgenda] = useState<AsyncState<readonly AgendaScheduleSlot[]>>(loadingState)
   const [requests, setRequests] = useState<AsyncState<unknown>>(loadingState)
+  const [agendaOverview, setAgendaOverview] = useState<AsyncState<unknown>>(loadingState)
+  const [teamDecisions, setTeamDecisions] = useState<AsyncState<unknown>>(loadingState)
   const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState('')
@@ -96,6 +98,8 @@ export function CoordinationDashboard({ accessContext }: { accessContext: Access
     void rpc.getCoordinatorTeamOverview(null, null, null, null, null, 50, 0).then((result) => { if (active) setTeam(result) })
     void rpc.getAgendaScheduleGrid(date, date, null).then((result) => { if (active) setAgenda(result) })
     void rpc.getAgendaChangeRequests(null, null, 50).then((result) => { if (active) setRequests(result) })
+    void rpc.getCoordinatorAgendaOverview(date, date).then((result) => { if (active) setAgendaOverview(result) })
+    void rpc.getCoordinationTeamDecisions(null, null, 50, 0).then((result) => { if (active) setTeamDecisions(result) })
     return () => { active = false }
   }, [])
   async function decide(requestId: string, action: 'aprovar' | 'rejeitar') {
@@ -122,6 +126,32 @@ export function CoordinationDashboard({ accessContext }: { accessContext: Access
       </li>)}</ul> : <p>Nenhum registro retornado.</p>)}
     </section>
     <TeamDayAgendaPanel agenda={agenda} />
+    <section className="home-profile" aria-label="Situação operacional das agendas da equipe">
+      <h2>Capacidade, bloqueios e impactos das agendas</h2>
+      {agendaOverview.status === 'loading' && <p>Consultando a situação das agendas…</p>}
+      {agendaOverview.status === 'error' && <p role="alert">{agendaOverview.error.message}</p>}
+      {agendaOverview.status === 'empty' && <p>Sem registros de agenda no dia.</p>}
+      {agendaOverview.status === 'success' && (rows(agendaOverview.data).length ?
+        <ul>{rows(agendaOverview.data).map((row, index) => <li key={value(row, 'professional_id') + ':' + value(row, 'agenda_date') + ':' + index}>
+          <strong>{value(row, 'professional_name')}</strong> · {value(row, 'specialty_name')} ·
+          Capacidade: {value(row, 'configured_capacity')} · Ocupados: {value(row, 'occupied_count')} ·
+          Bloqueios: {value(row, 'block_count')} · Impactos: {value(row, 'impact_count')} ·
+          Situação: {value(row, 'agenda_status')}
+        </li>)}</ul> : <p>Sem registros de agenda no dia.</p>)}
+      <Link to="/agenda" state={{ origin: 'coordination_general_agenda' }}>Abrir agendas da equipe</Link>
+    </section>
+    <section className="home-profile" aria-label="Decisões da Coordenação sobre a equipe">
+      <h2>Decisões de equipe, afastamentos e cobertura</h2>
+      {teamDecisions.status === 'loading' && <p>Consultando decisões registradas…</p>}
+      {teamDecisions.status === 'error' && <p role="alert">{teamDecisions.error.message}</p>}
+      {teamDecisions.status === 'empty' && <p>Nenhuma decisão registrada.</p>}
+      {teamDecisions.status === 'success' && (rows(teamDecisions.data).length ?
+        <ul>{rows(teamDecisions.data).map((row, index) => <li key={value(row, 'decision_id') + ':' + index}>
+          <strong>{value(row, 'professional_name')}</strong> · {value(row, 'action_type').replaceAll('_', ' ')} ·
+          {value(row, 'start_date')} a {value(row, 'end_date')} ·
+          Decisão: {value(row, 'decision')} · Situação: {value(row, 'status')}
+        </li>)}</ul> : <p>Nenhuma decisão registrada.</p>)}
+    </section>
     <BirthdayPanel title="Aniversariantes" />
     <section className="home-profile" aria-labelledby="agenda-change-review-title"><h2 id="agenda-change-review-title">Solicitações de alteração de agenda</h2>
       {feedback && <p role="status">{feedback}</p>}
