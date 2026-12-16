@@ -125,6 +125,24 @@ export function CoordinationDashboard({ accessContext }: { accessContext: Access
         <strong>{value(row, 'full_name')}</strong> · {value(row, 'function_title')} · Especialidades: {specialtyNames(row)} · Situação: {value(row, 'work_status')} · Atividades: {value(row, 'activity_count')} · Atendimentos realizados: {value(row, 'productivity_count')} · Dias com disponibilidade: {value(row, 'available_slots_count')}
       </li>)}</ul> : <p>Nenhum registro retornado.</p>)}
     </section>
+    <section className="home-profile home-profile-standard" aria-labelledby="coordination-contingency-title">
+      <h2 id="coordination-contingency-title">Contingência Operacional</h2>
+      <p>Continuidade do serviço pelas rotinas administrativas e operacionais já autorizadas, sem ampliar permissões nem substituir atos privativos dos profissionais.</p>
+      <div className="home-profile-grid">
+        {links.filter(({ path }) => [
+          '/agenda', '/pacientes', '/fila', '/faltosos',
+          '/coordenacao/busca-ativa', '/solicitacoes', '/suporte',
+        ].includes(path) && canAccessAppRoute(accessContext, path)).map(({ path, title, tone }) =>
+          <Link key={path} className={`home-profile-card ${tone}`} to={path}
+            state={path === '/agenda' ? { origin: 'coordination_general_agenda' } : undefined}>
+            <strong>{title}</strong><span>Abrir rotina autorizada</span>
+          </Link>,
+        )}
+        <a className="home-profile-card quick-slate" href="#agenda-change-review-title">
+          <strong>Gestão de Agenda</strong><span>Ver solicitações de alteração e decisões</span>
+        </a>
+      </div>
+    </section>
     <TeamDayAgendaPanel agenda={agenda} />
     <section className="home-profile" aria-label="Situação operacional das agendas da equipe">
       <h2>Capacidade, bloqueios e impactos das agendas</h2>
