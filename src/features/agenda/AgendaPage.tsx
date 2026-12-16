@@ -1239,10 +1239,15 @@ export function AgendaPage({
         : []),
     ]),
   ]
+  // Coordenação acumulada utiliza a agenda geral ao chegar pelo painel de
+  // Coordenação; sem esse contexto a rota /agenda preserva a agenda médica.
+  const coordinationGeneralAgenda = location.state?.origin === 'coordination_general_agenda' &&
+    roleCodes.includes('coordenador')
   const isProfessional =
     Boolean(accessContext.professional_id) &&
     roleCodes.includes('profissional') &&
-    accessContext.primary_context.code === 'profissional'
+    accessContext.primary_context.code === 'profissional' &&
+    !coordinationGeneralAgenda
   // Presença/Falta inicia o fluxo assistencial: somente no contexto profissional ativo.
   const canRegisterAttendance = isProfessional
   const isPsychology2Test = isProfessional && accessContext.is_homologation_account && accessContext.homologation_context?.enabled === true && accessContext.professional_id === 'dc47611e-9612-4240-a6c0-111d22c27ad3'
