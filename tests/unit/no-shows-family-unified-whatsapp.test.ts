@@ -20,6 +20,11 @@ describe('CAPO — familiares/cuidadores na fila geral de faltosos', () => {
     expect(family).toContain('encodeURIComponent(message)')
     expect(family).toContain('apenas abrir a conversa não registra contato')
   })
+  it('converte a data escolhida para ISO antes de consultar vagas do profissional', () => {
+    expect(family).toContain('onChange={event => { setDate(event.target.value)')
+    expect(family).not.toContain('onChange={next => { setDate(next)')
+    expect(family).toContain('getAvailableAppointmentSlots(item.professional_id, date)')
+  })
   it('preserva remarcação familiar transacional e falta original', () => {
     expect(family).toContain('contact_family_no_show_for_interface')
     expect(family).toContain('rebook_family_no_show_for_interface')
