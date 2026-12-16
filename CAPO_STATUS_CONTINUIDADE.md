@@ -495,3 +495,11 @@ flowchart TD
 - **Diagnóstico:** bloqueio/falha de atribuição de runner hospedado pelo GitHub, em fase anterior ao YAML de etapas. Não atribuir ao Vite/React/TypeScript ou ao código CAPO sem execução real. O workflow `.github/workflows/validate-build.yml` usa `ubuntu-latest` e padrão de job válido que já teve execução aprovada.
 - **Dependência externa:** conta proprietária precisa consultar anotação do job no GitHub Actions e **Settings → Billing and licensing → Usage/Budgets** e eventuais notificações de restrição de Actions; se não houver motivo aparente, registrar chamado ao GitHub Support com IDs acima e horários UTC. Esta manutenção não tem permissão para alterar cobrança, política de runner ou desbloquear conta no provedor.
 - **Estado honesto:** não resolvido no provedor, mas causa isolada; sem alterações de aplicativo ou Supabase nesta investigação. Correções de Coordenação aguardam validação de build quando runner voltar a iniciar.
+
+
+## 16/12/2026 — Contingência Operacional da Coordenação restaurada conforme protótipo aprovado
+
+- **Mapeamento documental concluído:** o Manual Base (§7.1) lista Contingência Operacional; o protótipo histórico `index(20260913-023800)_COORDENADOR_CORRIGIDO_2026-09-13.html`, preservado no `main`, define expressamente a contingência como **hub das rotinas administrativas/operacionais já autorizadas**, sem formulários duplicados ou concessão de novos papéis. Vínculos homologados: agendas da equipe, pacientes, filas/pendências, faltosos, busca ativa, solicitações, gestão de agenda e suporte.
+- **Correção:** em `CoordinationDashboard.tsx` foi restaurado o bloco `Contingência Operacional`, com navegação para os mesmos módulos já existentes, `canAccessAppRoute` em cada link, contexto de Agenda Geral da Coordenação e âncora na gestão de agenda já existente no mesmo painel. Nenhuma rota, RPC, tabela, privilégio ou processo paralelo foi criado.
+- **Regressão de contrato:** `tests/unit/coordination-manual-audit.test.ts` ganhou verificação das restrições e vínculos da contingência. Mudanças no GitHub `main` registradas.
+- **Pendência remanescente:** teste Vitest real, `npm run build`, deploy Cloudflare e homologação com login do Ilton não foram executados; GitHub Actions segue falhando antes de provisionar runner, conforme diagnóstico precedente. Não declarar funcionalidade publicada/homologada.
