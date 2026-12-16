@@ -37,6 +37,12 @@ describe('CAPO — contrato funcional da Coordenação no Manual Base', () => {
     expect(dashboard).toContain('coordination_general_agenda')
     expect(agenda).toContain('!coordinationGeneralAgenda')
   })
+  it('restaura Contingência Operacional somente com rotinas autorizadas homologadas', () => {
+    expect(dashboard).toContain('Contingência Operacional')
+    expect(dashboard).toContain('canAccessAppRoute(accessContext, path)')
+    expect(dashboard).toContain('href="#agenda-change-review-title"')
+    expect(dashboard).toContain('coordination_general_agenda')
+  })
   it('expõe todos os caminhos operacionais documentados existentes', () => {
     for (const route of ['/pacientes', '/agenda', '/fila', '/faltosos',
       '/coordenacao/busca-ativa', '/solicitacoes', '/encaminhamentos', '/relatorios',
