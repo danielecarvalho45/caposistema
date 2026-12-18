@@ -521,3 +521,11 @@ flowchart TD
 - **Correção em produção:** transação com bloqueio advisory idêntico ao agendamento SAD por profissional/data. Para cada vaga efetivamente livre em `private.sad_available_slots`, criada exceção `atendimento_extra` vinculada à configuração de segunda-feira de Juliana e entrada correspondente na tabela privada de alocações CAPO. Cinco intervalos de 30 minutos transferidos para CAPO: 13h40–14h10, 15h10–15h40, 15h40–16h10, 16h30–17h00 e 17h00–17h30. Preservados três agendamentos ocupados em 13h10, 14h10 e 14h40 e intervalo 16h10–16h30. Não alteradas as regras permanentes de segunda-feira.
 - **Verificação pós-correção:** leitura confirmou as cinco exceções e alocações ativas, sem duplicidade. Função SAD retornou zero vagas remanescentes na data, evitando publicação simultânea no link externo. Teste autenticado da interface CAPO ainda depende da usuária.
 - **Segurança:** nenhuma sessão forjada, paciente criado, agendamento pré-existente alterado, RLS ou função modificada. A interface existente aplica as permissões e conflitos normais.
+
+
+## 18/12/2026 — Liberação adicional de 13h10 da Juliana em 21/12/2026
+
+- Solicitação de liberar exclusivamente a vaga de **13h10–13h40**, segunda-feira 21/12/2026, na agenda interna do CAPO.
+- Consulta no Supabase identificou agendamento anterior das 13h10 agora com status `remarcado`; nenhuma reserva ativa CAPO/SAD no intervalo. A função `private.sad_available_slots` confirmou 13h10 disponível antes da mudança.
+- Criada exceção ativa `atendimento_extra` para 13h10–13h40 em `public.agenda_exceptions` e correspondente alocação CAPO em `private.capo_monday_capo_exception_allocations`, seguindo o mecanismo de liberação de segundas da Juliana; exceção ID `fff92c17-c7e4-418e-9e5b-f348dfc9fd9f`.
+- Verificação posterior confirmou exceção vinculada ativa, e vaga das 13h10 retirada da disponibilidade SAD para impedir dupla oferta. Nenhum agendamento, dado de paciente ou configuração permanente alterado; teste visual com a usuária pendente.
