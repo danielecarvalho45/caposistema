@@ -503,3 +503,12 @@ flowchart TD
 - **Correção:** em `CoordinationDashboard.tsx` foi restaurado o bloco `Contingência Operacional`, com navegação para os mesmos módulos já existentes, `canAccessAppRoute` em cada link, contexto de Agenda Geral da Coordenação e âncora na gestão de agenda já existente no mesmo painel. Nenhuma rota, RPC, tabela, privilégio ou processo paralelo foi criado.
 - **Regressão de contrato:** `tests/unit/coordination-manual-audit.test.ts` ganhou verificação das restrições e vínculos da contingência. Mudanças no GitHub `main` registradas.
 - **Pendência remanescente:** teste Vitest real, `npm run build`, deploy Cloudflare e homologação com login do Ilton não foram executados; GitHub Actions segue falhando antes de provisionar runner, conforme diagnóstico precedente. Não declarar funcionalidade publicada/homologada.
+
+
+## 18/12/2026 — Agenda contínua do Ilton em janeiro de 2027
+
+- **Ocorrência:** usuário comunicou horários ausentes em janeiro, citando `07-01-2026`; considerando a referência futura, analisado `07/01/2027` (quinta-feira).
+- **Causa comprovada em produção:** profissional `ilton` tem duas configurações de agenda ativas. A de terças/quartas (`02415df5-1564-4d09-bc20-c7211b851365`) já tinha `end_date IS NULL`. A de quintas/sextas (`70227829-59a3-4349-9939-b016b2640e49`) estava limitada a `end_date = '2026-12-31'`, o que eliminava o expediente regular a partir de janeiro/2027.
+- **Correção cirúrgica executada no Supabase de produção:** na configuração de quinta/sexta exclusivamente, atualizar `end_date = NULL` (com `updated_at=now()`), sob guarda de ID do profissional, ID da configuração, data inicial, data final anterior e configuração ativa. Execução retornou uma única linha atualizada com `end_date = NULL`. Nenhuma duração, horário, dia semanal, bloqueio, exceção, agendamento, dado clínico ou RLS foi alterado.
+- **Verificação pós-correção:** consulta ao banco para os dias úteis de 01–31/01/2027 confirmou terças/quartas e quintas/sextas cobertas pelas respectivas configurações; segundas permanecem sem expediente. Em 07/01/2027 há uma configuração ativa, sem bloqueio específico da data. Regras de feriados, ocupação, visualização, cache e disponibilidade real devem continuar sendo aplicadas pela interface; não houve teste com sessão do profissional.
+- **Impacto:** não foi necessário alterar código React, alterar lógica de geração de vagas ou publicar novo commit de interface. Orientação de teste funcional: profissional consultar 07/01/2027 e demais quintas/sextas de janeiro no CAPO.
